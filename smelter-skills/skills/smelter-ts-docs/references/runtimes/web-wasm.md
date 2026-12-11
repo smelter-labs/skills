@@ -14,7 +14,7 @@ npm install @swmansion/smelter @swmansion/smelter-web-wasm react
 
 ## Compatibility
 
-Targets SDK **v0.4.0**. Runs in Google Chrome / Chromium-based browsers only. React
+Targets SDK **v0.5.0**. Runs in Google Chrome / Chromium-based browsers only. React
 **18.3.1** recommended (any React compatible with `react-reconciler@0.29.2`). There is
 no separate Smelter server version — the engine is the WASM bundle.
 
@@ -67,12 +67,10 @@ new Smelter(options: SmelterOptions)
 type Framerate = { num: number; den: number };
 type SmelterOptions = {
   framerate?: Framerate | number;
-  streamFallbackTimeoutMs: number;
 };
 ```
 
 - `framerate?: Framerate | number` — output framerate, as a number or `{ num, den }` fraction.
-- `streamFallbackTimeoutMs: number` — timeout before falling back when a stream stalls.
 
 ### Methods
 

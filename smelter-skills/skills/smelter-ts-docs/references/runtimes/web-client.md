@@ -16,7 +16,7 @@ Two modes:
 
 ## Compatibility
 
-Targets SDK **v0.4.0**, which connects to a Smelter server at **v0.6.0**. React
+Targets SDK **v0.5.0**, which connects to a Smelter server at **v0.7.0**. React
 **18.3.1** recommended (any React compatible with `react-reconciler@0.29.2`).
 
 ---
@@ -102,7 +102,8 @@ type RegisterOutput =
   | ({ type: 'hls' } & RegisterHlsOutput)
   | ({ type: 'whip_client' } & RegisterWhipClientOutput)
   | ({ type: 'whep_server' } & RegisterWhepServerOutput)
-  | ({ type: 'rtmp_client' } & RegisterRtmpClientOutput);
+  | ({ type: 'rtmp_client' } & RegisterRtmpClientOutput)
+  | ({ type: 'moq_client' } & RegisterMoqClientOutput);
 ```
 
 - `../outputs/rtp.md`
@@ -111,6 +112,7 @@ type RegisterOutput =
 - `../outputs/whip.md` (WHIP client)
 - `../outputs/whep.md` (WHEP server)
 - `../outputs/rtmp.md` (RTMP client)
+- `../outputs/moq-client.md` (MoQ client)
 
 ### Supported inputs
 
@@ -121,7 +123,9 @@ type RegisterInput =
   | ({ type: 'hls' } & RegisterHlsInput)
   | ({ type: 'whip_server' } & RegisterWhipServerInput)
   | ({ type: 'whep_client' } & RegisterWhepClientInput)
-  | ({ type: 'rtmp_server' } & RegisterRtmpServerInput);
+  | ({ type: 'rtmp_server' } & RegisterRtmpServerInput)
+  | ({ type: 'moq_client' } & RegisterMoqClientInput)
+  | ({ type: 'v4l2' } & RegisterV4l2Input);
 ```
 
 - `../inputs/rtp.md`
@@ -130,6 +134,8 @@ type RegisterInput =
 - `../inputs/whip.md` (WHIP server)
 - `../inputs/whep.md` (WHEP client)
 - `../inputs/rtmp.md` (RTMP server)
+- `../inputs/moq-client.md` (MoQ client)
+- `../inputs/v4l2.md` (Video for Linux 2, Linux only)
 
 These are the same source/destination types as the Node.js runtime — the difference is the server is remote and processing happens server-side.
 
@@ -207,4 +213,4 @@ registerShader(shaderId: string, shader: Renderers.RegisterShader): Promise<void
 registerFont(source: string | ArrayBuffer): Promise<void>
 ```
 
-`RegisterOutput` / `RegisterInput` are the same unions as the live `Smelter`. MP4 and HLS are the practical choices; WHIP, WHEP, RTMP, and RTP are accepted but rarely make sense offline (frames render as fast as possible). No `unregisterInput`/`unregisterOutput`/`registerWebRenderer`/`terminate` in offline mode.
+`RegisterOutput` / `RegisterInput` are the same unions as the live `Smelter`. MP4 and HLS are the practical choices; WHIP, WHEP, RTMP, RTP, and MoQ are accepted but rarely make sense offline (frames render as fast as possible). No `unregisterInput`/`unregisterOutput`/`registerWebRenderer`/`terminate` in offline mode.
