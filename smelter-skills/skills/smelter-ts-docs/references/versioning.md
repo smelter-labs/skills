@@ -4,7 +4,7 @@ This skill documents the Smelter TypeScript SDK at a specific version. The API d
 change between releases, so a skill that's ahead of (or behind) the project's
 installed packages will describe fields, types, or options that don't line up.
 
-**This reference targets:** SDK **v0.4.0** · Smelter server **v0.6.0** · React **18.3.1** recommended.
+**This reference targets:** SDK **v0.5.0** · Smelter server **v0.7.0** · React **18.3.1** recommended.
 
 ## Detecting a mismatch
 
@@ -27,7 +27,7 @@ Some APIs documented here may not exist yet in the project's version. Recommend
 upgrading the Smelter packages to match:
 
 ```bash
-npm install @swmansion/smelter@^0.4.0 @swmansion/smelter-node@^0.4.0
+npm install @swmansion/smelter@^0.5.0 @swmansion/smelter-node@^0.5.0
 # (use the runtime package the project actually uses; web-client / web-wasm equivalently)
 ```
 

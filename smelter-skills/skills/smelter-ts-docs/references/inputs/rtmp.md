@@ -43,6 +43,8 @@ type RegisterRtmpServerInput = {
   required?: boolean;
   decoderMap?: DecoderMap;
   sideChannel?: SideChannel;
+  ingestMode?: "realtime" | "offline";
+  buffer?: InputBuffer;
 };
 ```
 
@@ -71,6 +73,23 @@ Assigns which decoder to use per codec. Currently more than one decoder is suppo
 Enable side channel publishing for this input. The external consumer reads decoded frames/audio from a Unix socket under `SMELTER_SIDE_CHANNEL_SOCKET_DIR`.
 - **Type**: `SideChannel` (see below)
 - **Availability**: Node.js
+
+---
+
+### ingestMode
+Whether the incoming stream is real-time.
+- **Type**: `"realtime" | "offline"`
+- **Default**: `"realtime"`
+- **Values**:
+  - `"realtime"` — processing syncs to the pace the stream is received.
+  - `"offline"` — the source is a file or other static resource that may push media faster than real time; Smelter throttles it.
+
+---
+
+### buffer
+Input buffer configuration — trades latency for jitter tolerance.
+- **Type**: `InputBuffer` (see below)
+- **Default**: `{ desiredMs: 2000, minMs: 1000, maxMs: 5000 }`
 
 ## DecoderMap
 
@@ -116,3 +135,32 @@ Publish decoded PCM audio batches for this input on the side channel.
 Side channel delay in ms. Frames are buffered this far ahead of when the queue consumes them, so the subscriber receives them early and has roughly this much time to process before the frame is due.
 - **Type**: `number`
 - **Default**: `0`
+
+## InputBuffer
+
+How much media a live input keeps between the stream's live edge and playback. Larger = more latency, but more tolerance for delivery jitter and network stalls.
+
+```tsx
+type InputBuffer = number | {
+  desiredMs?: number;
+  minMs?: number;
+  maxMs?: number;
+};
+```
+
+A plain number is shorthand for `{ desiredMs: <number> }`. Fields you omit are derived from the ones you set and the protocol defaults.
+
+### desiredMs
+Buffer size the input aims to keep, in ms. At startup it buffers at least this much before producing the first chunk.
+- **Type**: `number`
+- **Default**: `2000`
+
+### minMs
+Lower bound of the stable range. Below it, media is slightly "stretched" so the buffer converges back to `desiredMs`.
+- **Type**: `number`
+- **Default**: `1000`
+
+### maxMs
+Upper bound of the stable range. Above it, media is slightly "squashed" so the buffer converges back to `desiredMs`.
+- **Type**: `number`
+- **Default**: `5000`
