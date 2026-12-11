@@ -4,13 +4,13 @@ description: >
   Drive a Smelter server over its HTTP API to compose video and audio. Use this whenever
   configuring, composing, mixing, layouting, streaming, or recording video/audio with a
   Smelter server through HTTP requests (JSON request bodies, snake_case fields) —
-  registering inputs (MP4, RTP, HLS, WHIP, WHEP, RTMP, DeckLink, V4L2), outputs (MP4, RTP,
-  HLS, WHIP, WHEP, RTMP), building scenes from components (View, Tiles, Rescaler, Text,
+  registering inputs (MP4, RTP, HLS, WHIP, WHEP, RTMP, MoQ, DeckLink, V4L2), outputs (MP4,
+  RTP, HLS, WHIP, WHEP, RTMP, MoQ), building scenes from components (View, Tiles, Rescaler, Text,
   Image, InputStream, Shader, WebView), configuring encoders and resources, handling
   WebSocket events, or side-channel processing. Reach for this skill instead of guessing
   the Smelter HTTP API or its route paths, JSON field names, defaults, and enum values — it
   is the complete reference, so you don't need to browse smelter.dev. Targets Smelter server
-  v0.6.0. (If you're instead driving Smelter from React/TypeScript code with the
+  v0.7.0. (If you're instead driving Smelter from React/TypeScript code with the
   `@swmansion/smelter` packages, a separate `smelter-ts-docs` skill covers that SDK.)
 ---
 
@@ -28,7 +28,7 @@ scene is a plain JSON component tree, not code.
 
 ## Version & compatibility
 
-This reference targets Smelter server **v0.6.0**. If you hit responses that look like
+This reference targets Smelter server **v0.7.0**. If you hit responses that look like
 version drift — an unknown field, a 404 route, an unexpected type — read
 `references/versioning.md`.
 
@@ -131,6 +131,7 @@ Details: `references/inputs/<type>.md`.
 | `whip_server` | Accept a WebRTC stream via WHIP. |
 | `whep_client` | Pull from a WHEP server. |
 | `rtmp_server` | Accept an RTMP stream (OBS, FFmpeg). |
+| `moq_client` | Subscribe to a broadcast on a MoQ (Media over QUIC) relay. |
 | `decklink` | Blackmagic DeckLink capture card (experimental). |
 | `v4l2` | Linux video device, Video4Linux2 (experimental). |
 
@@ -150,6 +151,7 @@ Register with `POST /api/output/:id/register` (with an initial scene). Details:
 | `whip_client` | Push via WebRTC WHIP (uses `encoder_preferences`). | `ffmpeg_h264`, `ffmpeg_vp8`, `ffmpeg_vp9`, `vulkan_h264`, `any` | `opus` |
 | `whep_server` | Serve via WebRTC WHEP to viewers. | `ffmpeg_h264`, `ffmpeg_vp8`, `ffmpeg_vp9`, `vulkan_h264` | `opus` |
 | `rtmp_client` | Push to an RTMP server (YouTube, Twitch). | `ffmpeg_h264`, `ffmpeg_vp8`, `ffmpeg_vp9`, `vulkan_h264` | `aac`, `opus` |
+| `moq_client` | Publish a broadcast to a MoQ (Media over QUIC) relay. | `ffmpeg_h264`, `ffmpeg_vp8`, `ffmpeg_vp9`, `vulkan_h264` | `aac`, `opus` |
 
 ## Encoders
 
@@ -158,7 +160,7 @@ tables: `references/outputs/encoders/<name>.md`.
 
 | `type` | Kind | Notes |
 |---|---|---|
-| `ffmpeg_h264` | video | Software H.264 (FFmpeg). Default for most outputs. |
+| `ffmpeg_h264` | video | Software H.264 (FFmpeg). Default for most outputs. Preset/tuning go in `ffmpeg_options`. |
 | `vulkan_h264` | video | Hardware H.264. Requires the `gpu-video` build feature. |
 | `ffmpeg_vp8` | video | Software VP8 (FFmpeg). |
 | `ffmpeg_vp9` | video | Software VP9 (FFmpeg). |

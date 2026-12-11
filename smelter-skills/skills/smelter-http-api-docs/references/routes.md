@@ -47,7 +47,7 @@ Content-Type: application/json
 
 ```tsx
 type RequestBody = {
-  type: "rtp_stream" | "mp4" | "whep_server" | "whip_client" | "rtmp_client"
+  type: "rtp_stream" | "mp4" | "whep_server" | "whip_client" | "rtmp_client" | "hls" | "moq_client"
   ... // output specific options
 }
 ```
@@ -59,6 +59,8 @@ Register an external destination that can be used as a Smelter output. The body 
 - WHEP — `outputs/whep.md`
 - WHIP — `outputs/whip.md`
 - RTMP — `outputs/rtmp.md`
+- HLS — `outputs/hls.md`
+- MoQ client — `outputs/moq-client.md`
 
 ### Unregister output
 
@@ -137,7 +139,7 @@ Content-Type: application/json
 
 ```tsx
 type RequestBody = {
-  type: "rtp_stream" | "mp4" | "decklink" | "whip_server" | "whep_client" | "rtmp_server";
+  type: "rtp_stream" | "mp4" | "decklink" | "whip_server" | "whep_client" | "rtmp_server" | "hls" | "moq_client" | "v4l2";
   ... // input specific options
 }
 ```
@@ -150,6 +152,9 @@ Register an external source that can be used as a Smelter input. The body is inp
 - WHEP — `inputs/whep.md`
 - WHIP — `inputs/whip.md`
 - RTMP — `inputs/rtmp.md`
+- HLS — `inputs/hls.md`
+- MoQ client — `inputs/moq-client.md`
+- V4L2 — `inputs/v4l2.md`
 
 ### Unregister input
 
@@ -289,13 +294,41 @@ Content-Type: application/json
 
 ```tsx
 type Response = {
-  instance_id: string
+  instance_id: string;
+  configuration: {
+    api_port: number;
+    output_framerate: number;
+    mixing_sample_rate: number;
+    ahead_of_time_processing: boolean;
+    never_drop_output_frames: boolean;
+    run_late_scheduled_events: boolean;
+    download_root: string;
+    web_renderer_enable: boolean;
+    web_renderer_gpu_enable: boolean;
+    whip_whep_server_port: number;
+    whip_whep_enable: boolean;
+    webrtc_stun_servers: string[];
+    rendering_mode: string;
+  };
+  inputs: {
+    input_id: string;
+    input_type: "rtp_stream" | "rtmp_server" | "moq_client" | "mp4" | "whip_server" | "whep_client" | "hls" | "v4l2" | "decklink" | "raw_data";
+  }[];
+  outputs: {
+    output_id: string;
+    output_type: "rtp_stream" | "rtmp_client" | "moq_client" | "mp4" | "whip_client" | "whep_server" | "hls" | "encoded_data" | "raw_data";
+  }[];
 }
 ```
 
 Status/health check endpoint. Returns `200 OK`.
 
 - `instance_id` — ID that can be provided via the `SMELTER_INSTANCE_ID` environment variable. Defaults to a random number.
+- `configuration` — configuration of the running Smelter instance (mostly mirrors the `SMELTER_*` env vars; see `deployment.md`).
+- `inputs` — currently registered inputs. `input_type` uses the same values as `type` in the register-input request; `raw_data` is for inputs registered through the Rust API.
+- `outputs` — currently registered outputs. `output_type` uses the same values as `type` in the register-output request; `encoded_data` and `raw_data` are for outputs registered through the Rust API.
+
+Useful for discovering what's already registered (e.g. after reconnecting to a running server) before issuing register/unregister requests.
 
 ## WebSocket endpoint
 

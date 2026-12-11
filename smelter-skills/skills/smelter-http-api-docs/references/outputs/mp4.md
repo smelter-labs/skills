@@ -37,6 +37,7 @@ type Mp4Output = {
   video?: VideoOptions;
   audio?: AudioOptions;
   ffmpeg_options?: Map<string, string>;
+  start_at_ms?: number;
 };
 ```
 
@@ -68,6 +69,13 @@ Raw FFmpeg muxer options. For codec-specific options see `ffmpeg_options` in the
 
 - **Type**: `Map<string, string>`
 
+---
+
+### start_at_ms
+Time in milliseconds when this output should start producing data. Value `0` represents the time of the start request — same semantics as `schedule_time_ms` (see `routes.md`). The output itself is always created when the register request is handled (e.g. the file is created); only the moment it starts receiving frames/samples is delayed.
+
+- **Type**: `number`
+
 ## VideoOptions
 
 ```tsx
@@ -76,7 +84,6 @@ type VideoOptions = {
     width: u32;
     height: u32;
   };
-  send_eos_when?: OutputEndCondition;
   encoder: VideoEncoderOptions;
   initial: { root: Component; };
 };
@@ -86,13 +93,6 @@ type VideoOptions = {
 Output resolution in pixels.
 
 - **Type**: `{ width: u32; height: u32; }`
-
----
-
-### send_eos_when
-Condition for termination of the output stream based on the input streams states. If the output includes both audio and video streams, then EOS needs to be sent for every type.
-
-- **Type**: `OutputEndCondition`
 
 ---
 
@@ -126,7 +126,6 @@ Configuration for the video encoder, based on the selected codec. Available `typ
 ```tsx
 type AudioOptions = {
   mixing_strategy?: "sum_clip" | "sum_scale";
-  send_eos_when?: OutputEndCondition;
   encoder: AudioEncoderOptions;
   channels?: "mono" | "stereo";
   initial: { inputs: InputAudio[]; };
@@ -141,13 +140,6 @@ Specifies how audio should be mixed.
 - **Supported values**:
   - `sum_clip` - First, the input samples are summed. If the result exceeds the i16 PCM range, it is clipped.
   - `sum_scale` - First, the input samples are summed. If the result exceeds the i16 PCM range, the summed samples are scaled down by a factor to fit within the range.
-
----
-
-### send_eos_when
-Condition for termination of the output stream based on the input streams states. If the output includes both audio and video streams, then EOS needs to be sent for every type.
-
-- **Type**: `OutputEndCondition`
 
 ---
 
@@ -207,46 +199,3 @@ Input volume in range `[0, 2]`.
 - **Type**: `f32`
 - **Default value**: `1.0`
 - **Supported values**: `[0, 2]`
-
-## OutputEndCondition
-
-Defines when the end of an input stream should trigger the end of the output stream. Only one of these fields can be set at a time. Unless specified otherwise, an input stream is considered finished/ended when:
-- TCP connection was dropped/closed.
-- RTCP Goodbye packet (`BYE`) was received.
-- MP4 track has ended.
-- Input was unregistered already (or never registered).
-
-```tsx
-type OutputEndCondition = {
-  any_of?: string[];
-  all_of?: string[];
-  any_input?: bool;
-  all_inputs?: bool;
-};
-```
-
-### any_of
-List of input streams. The output stream will terminate if any stream in the list finishes.
-
-- **Type**: `string[]`
-
----
-
-### all_of
-List of input streams. The output stream will terminate when all streams in the list finish.
-
-- **Type**: `string[]`
-
----
-
-### any_input
-Terminate the output stream if any input stream ends, including streams added after the output was registered. The output stream will not terminate if no inputs were ever connected.
-
-- **Type**: `bool`
-
----
-
-### all_inputs
-Terminate the output stream only when all input streams have finished. The output stream will terminate if no inputs were ever connected.
-
-- **Type**: `bool`
