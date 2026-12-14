@@ -27,9 +27,12 @@ rarely describe everything that matters up front.
 ## Workflow
 
 1. **Understand the use case** — infer what you can, ask about what changes the architecture.
-2. **Design** — pick components across the whole pipeline; judge Smelter's fit honestly.
-3. **Write the design doc** — in the user's chosen destination.
-4. **Offer to implement.**
+2. **Draft the design** — privately, in a scratchpad file; pick components across the whole
+   pipeline and judge Smelter's fit honestly.
+3. **Confirm assumptions** — show the user the assumptions the draft rests on; iterate on
+   the draft until they agree.
+4. **Present the design doc** — in the user's chosen destination.
+5. **Offer to implement.**
 
 ## Step 1 — Understand the use case
 
@@ -47,8 +50,8 @@ for whatever the user describes — there is no fixed checklist per use case.
 
 Ask a question only if **the answer would change the architecture** — a different
 component, protocol, runtime, or place where processing runs. Everything else: pick a
-sensible default, and record it as an assumption in the design doc where the user can
-correct it.
+sensible default and note it as an assumption — the user confirms all assumptions in
+Step 3, before the design is presented.
 
 Use these lenses to find gaps. They are a way to look at any media problem, not a
 questionnaire to walk through:
@@ -94,8 +97,12 @@ Users are often unsure. Every question must be answerable in a few seconds:
   people be able to watch the call later?"), not the implementation ("HLS or MP4
   recording?"). Bring in technical terms only when the user has shown they know them, or
   when the choice matters and can be explained in one line.
-- **Say what the answer affects**, in one line, when that helps an unsure user decide
-  ("server-side transcription means call audio passes through your servers").
+- **Say why you're asking — in every question.** Add one line, in the user's terms, on
+  what the answer changes ("server-side transcription means call audio passes through
+  your servers"). The user should never have to guess why a question matters: a bare
+  "One viewer or several?" leaves them wondering, while "One viewer or several? (Several
+  viewers who can all draw means syncing their marks and recording more streams.)" lets
+  them answer confidently. If you can't name what the answer changes, don't ask.
 
 Example, instead of "What are your media sources?":
 
@@ -110,9 +117,13 @@ Example, instead of "What are your media sources?":
 - **Follow-ups** only after the answer that triggers them (ask "available immediately or
   after the call?" only once the user wants recordings).
 - **Stop** when the remaining unknowns wouldn't change the design — usually after one or
-  two rounds. Don't interrogate; assumptions in the doc are fine.
+  two rounds. Don't interrogate; remaining unknowns become assumptions that the user
+  confirms in Step 3.
+- **Leave nothing open that the user could answer.** If something would end up as an
+  "open question" (data location, device orientation, retention…), either ask it now or
+  turn it into an assumption with a default. The doc has no open-questions section.
 - If the user's first message is already detailed, you may need no questions at all — say
-  what you understood and go straight to the design.
+  what you understood and go straight to drafting (Steps 2–3 still apply).
 
 **Asking mechanics:** if a structured question tool is available (e.g. `AskUserQuestion`
 in Claude Code), use it — one question per item, with the options and the recommended
@@ -122,7 +133,12 @@ can answer like "1: 2, 2: yes, 3: not sure".
 `references/examples.md` shows the reasoning on two very different requests. They
 illustrate the way of thinking — do not copy their questions to other use cases.
 
-## Step 2 — Design
+## Step 2 — Draft the design
+
+Write the draft design doc (structure in Step 4) to a file in a scratchpad / temporary
+directory — not to the user's project and not into the chat yet. Drafting is how you find
+the assumptions the design really depends on; the user sees them in Step 3 and the
+finished doc in Step 4.
 
 Design the **whole media pipeline**, not just the Smelter part. Smelter is often one
 component among several (SFU, signaling, CDN, storage, AI services), and sometimes it is
@@ -151,7 +167,10 @@ not needed at all.
      freely where they fit.
 5. **Check current facts on the web** for third-party components when the design depends on
    them (pricing, feature availability, whether a project is still maintained). The
-   bundled notes are a starting point, not the latest truth.
+   bundled notes are a starting point, not the latest truth. If a fact still can't be
+   verified, don't leave it open: design so the answer doesn't block you (pick the safe
+   option, or build the fallback into the design) and list it as an unverified
+   assumption.
 6. **Missing Smelter features:** if the design needs something Smelter doesn't support
    but which seems reasonable to add (a protocol, a codec, a component option), say so,
    give a workaround if one exists, and mention that it may be worth contacting the
@@ -163,13 +182,34 @@ For exact capabilities (which inputs/outputs/encoders exist, per runtime), consu
 `smelter-ts-docs` / `smelter-http-api-docs` skills if they are installed; the summary in
 `references/smelter-fit.md` is enough for design-level decisions.
 
-## Step 3 — Write the design doc
+## Step 3 — Confirm assumptions
+
+Once the draft is mostly settled, show the user **only the assumptions**, not the doc. A
+wrong assumption is cheap to fix now and expensive to fix after the user has read a full
+design built on it.
+
+- List every default you picked and every decision the user didn't make themselves:
+  product behavior (e.g. "marks fade after ~5 s"), platform and framework choices, scale,
+  retention, cost-relevant choices, and unverified third-party facts together with the
+  fallback the design uses. One line each, grouped briefly, in the user's vocabulary.
+- Don't repeat what the user already told you, and don't restate the architecture: at
+  most one line saying what the design is, so the assumptions have context.
+- If drafting surfaced a new question only the user can answer, ask it here, with options
+  and a reason, like any Step 1 question.
+- Ask the user to confirm or correct ("Anything to change? If not, I'll present the
+  design.").
+
+If the user corrects something, update the scratchpad draft. Rework every part the
+correction touches, not just the assumption line, then show any assumptions that changed
+or are new. Repeat until the user agrees, then present the doc.
+
+## Step 4 — Present the design doc
 
 The doc is read by **developers and by decision makers**: put the verdict up front, the
-technical detail below. Before writing, ask the user where they want it — a Markdown file
-in their project (suggest a path such as `docs/design/<name>.md`) or right here in the chat
-— unless they already said. Ask this together with your last round of questions when
-possible, not as a separate step.
+technical detail below. Find out where the user wants it — a Markdown file in their
+project (suggest a path such as `docs/design/<name>.md`) or right here in the chat —
+together with your last round of questions in Step 1, not as a separate step. Present the
+confirmed draft from the scratchpad; don't rewrite it from scratch.
 
 Use this structure (drop sections that don't apply):
 
@@ -184,8 +224,8 @@ Verdict — **Good fit** / **Partial fit** (Smelter handles X; Y needs other too
 **Not needed** — and the reasons in a few bullets.
 
 ## Requirements & assumptions
-- Confirmed: … (from the user's answers)
-- Assumed: … (defaults you picked; the user should correct anything wrong)
+- Requirements: … (from the user's answers)
+- Assumptions: … (the defaults the user confirmed in Step 3)
 
 ## Architecture
 Media flow from sources to destinations, one line per path, with protocols, e.g.
@@ -205,17 +245,18 @@ Then each component and its role in 1–2 lines.
 For each significant decision: the options, which was chosen, and why. Include rejected
 alternatives a reader would reasonably ask about.
 
-## Open questions
-Things to confirm before or during implementation.
-
 ## Next steps
 What to build first.
 ```
 
+There is deliberately **no "Open questions" section**. Anything the user could answer was
+asked in Step 1 or confirmed in Step 3. Unverified third-party facts appear where they
+matter (e.g. under Gaps), together with the fallback the design uses.
+
 Keep it as short as the problem allows. Name concrete Smelter input/output/encoder types
 (e.g. `whip_server`, `rtmp_client`, `ffmpeg_h264`) so the doc maps directly to the API.
 
-## Step 4 — Offer to implement
+## Step 5 — Offer to implement
 
 After the doc, offer to start implementing it in the same session. For implementation:
 
@@ -233,4 +274,4 @@ After the doc, offer to start implementing it in the same session. For implement
   latency, open-source SFUs, FFmpeg/GStreamer, CDNs and managed streaming, AI services.
 - `references/fishjam.md` — Fishjam (managed SFU by Software Mansion) and its Smelter
   integration. Open whenever video calls, rooms, or an SFU are involved.
-- `references/examples.md` — two worked examples of the Step 1 reasoning.
+- `references/examples.md` — two worked examples of the Step 1 reasoning, plus a Step 3 assumption check.

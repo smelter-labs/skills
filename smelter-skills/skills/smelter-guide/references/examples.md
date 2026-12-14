@@ -2,7 +2,7 @@
 
 Two requests from very different domains, showing the Step 1 reasoning: picturing the
 finished product, choosing what to ask, phrasing questions for the user's level, and
-deciding when to stop. **These illustrate a way of thinking — do not reuse their questions
+deciding when to stop. The second also shows the Step 3 assumption check. **These illustrate a way of thinking — do not reuse their questions
 for other use cases.** Derive questions from whatever the user actually describes.
 
 ---
@@ -30,15 +30,19 @@ decides the Smelter verdict.
 >    1. Browser only (simplest — recommended to start)
 >    2. Browser + mobile apps
 >    3. Something else (e.g. phone dial-in)
-> 2. Should calls be recorded so people can watch them later? (yes / no / not sure — if
->    not sure, I'll design so recording can be added later)
-> 3. Do you want any AI features, like live captions, translation, or meeting notes? If
->    you're not sure, I'll leave them out and note where they'd fit.
+> 2. Should calls be recorded so people can watch them later? A recording that shows
+>    everyone in one video needs a server that combines the streams. (yes / no / not
+>    sure — if not sure, I'll design so recording can be added later)
+> 3. Do you want any AI features, like live captions, translation, or meeting notes? They
+>    add a speech or AI service to the pipeline. If you're not sure, I'll leave them out
+>    and note where they'd fit.
 > 4. Should calls ever be streamed to a bigger audience, e.g. on YouTube or a public page?
+>    That adds a step that turns the call into one video stream.
 > 5. Do you prefer a managed service for the call infrastructure, or hosting it yourself?
 >    (Managed is much faster to ship; self-hosting gives more control and can be cheaper
 >    at large scale.)
-> 6. Any preference for the language of your backend (e.g. TypeScript, Python)?
+> 6. Any preference for the language of your backend (e.g. TypeScript, Python)? It
+>    decides which SDKs and integration style I pick.
 
 **Follow-ups depend on answers.** Only if recordings are wanted:
 
@@ -51,8 +55,8 @@ depends on device power) or on the server (consistent quality, audio goes throug
 servers)?
 
 **Not asked:** codecs, protocols, GPU types, layout details — they don't change the
-architecture at this level, or the user can't be expected to know. They go into the doc as
-assumptions.
+architecture at this level, or the user can't be expected to know. They become
+assumptions, shown to the user for confirmation before the design (Step 3).
 
 **Stopping.** After the first round and at most one follow-up round, the design is
 determined. If the user wants no recordings and no streaming, the doc says plainly that
@@ -76,10 +80,11 @@ and how quickly? Who designs the graphics? Does anyone switch scenes (replays, a
 
 **First round** — only what changes the design:
 
-> 1. How do score updates arrive?
+> 1. How do score updates arrive? (Decides whether the backend needs a push endpoint or a
+>    polling loop, and how quickly the overlay reacts.)
 >    1. Your API pushes them (webhook / WebSocket) — lowest delay
 >    2. We poll the API — simpler, a few seconds of delay
-> 2. Who designs the graphics?
+> 2. Who designs the graphics? (Decides how overlays are rendered.)
 >    1. Simple shapes and text built in code (Smelter's native components — lightest)
 >    2. Designers deliver HTML/CSS (rendered with `WebView` — flexible, but needs the
 >       Chromium-enabled build and more resources)
@@ -97,5 +102,20 @@ the scene logic (react to input state) but costs little.
 **Not asked:** YouTube ingest details, AAC parameters, layout coordinates — standard or
 implementation-level.
 
-**Stopping.** One round is enough; everything else becomes assumptions (e.g. output
-matches the input at 1080p60, a single YouTube destination).
+**Stopping.** One round is enough; everything else becomes assumptions.
+
+**Confirming assumptions (Step 3).** After drafting the design in a scratchpad, show only
+what the user didn't decide, e.g.:
+
+> Plan: Smelter on a GPU server adds the score overlay to the venue feed and pushes it to
+> YouTube. Before I write it up, please check these assumptions:
+> - The output matches the input: 1080p60, one YouTube destination.
+> - Score updates show on screen within about a second.
+> - The score bug sits top-left; no clock or sponsor logos in v1.
+> - Hardware H.264 is available on the GPU server (if not, the design falls back to
+>   software encoding on a bigger CPU instance).
+>
+> Anything to change? If not, I'll present the design.
+
+If the user says "add a game clock", update the draft (scene, data source, assumptions)
+and show what changed before presenting the doc.
