@@ -36,6 +36,16 @@ rarely describe everything that matters up front.
 
 ## Step 1 — Understand the use case
 
+### If invoked without a description
+
+Ask the user to describe what they want to build in a sentence or two: who uses it, where
+the video comes from and where it goes. To help them start, give a few short examples of
+products, written as examples and not as a numbered menu. A pick like "2" says too little
+to design from, so you want their own words. Each example must be a whole product someone
+would build. Don't list features that could be part of any product (AI, recording,
+captions) as examples of their own, and don't add a "something else" entry, since the
+answer is free-form anyway. Don't ask any other questions in this message.
+
 ### Picture the finished product
 
 Before asking anything, imagine the finished product from its end users' point of view:
