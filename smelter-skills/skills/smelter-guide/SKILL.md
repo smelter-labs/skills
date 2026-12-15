@@ -31,7 +31,7 @@ rarely describe everything that matters up front.
    pipeline and judge Smelter's fit honestly.
 3. **Confirm assumptions** — show the user the assumptions the draft rests on; iterate on
    the draft until they agree.
-4. **Present the design doc** — in the user's chosen destination.
+4. **Present the design doc** — in the chat.
 5. **Offer to implement.**
 
 ## Step 1 — Understand the use case
@@ -239,6 +239,10 @@ Once the draft is mostly settled, show the user **only the assumptions**, not th
 wrong assumption is cheap to fix now and expensive to fix after the user has read a full
 design built on it.
 
+To the user, this is still an idea that their answers can change, so don't present it as
+finished. Open with something like "I have a general idea for the solution", not "The
+draft is ready" or "The design is done", and don't mention the draft or its file.
+
 - List every default you picked and every decision the user didn't make themselves:
   product behavior (e.g. "marks fade after ~5 s"), platform and framework choices, scale,
   retention, cost-relevant choices, and unverified third-party facts together with the
@@ -257,10 +261,11 @@ or are new. Repeat until the user agrees, then present the doc.
 ## Step 4 — Present the design doc
 
 The doc is read by **developers and by decision makers**: put the verdict up front, the
-technical detail below. Find out where the user wants it — a Markdown file in their
-project (suggest a path such as `docs/design/<name>.md`) or right here in the chat —
-together with your last round of questions in Step 1, not as a separate step. Present the
-confirmed draft from the scratchpad; don't rewrite it from scratch.
+technical detail below. Present the confirmed draft from the scratchpad; don't rewrite it
+from scratch.
+
+Post it in the chat. Don't ask at any point where the doc should go. Write it to a file
+only if the user asks for one (if they don't name a path, use `docs/design/<name>.md`).
 
 Use this structure (drop sections that don't apply):
 

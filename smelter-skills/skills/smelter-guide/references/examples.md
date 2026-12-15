@@ -96,7 +96,6 @@ and how quickly? Do the graphics already exist somewhere? Does anyone switch sce
 >    API-driven updates and add an operator panel as a later step.
 > 4. Will the server have a GPU? (With hardware H.264, the whole pipeline stays on the GPU;
 >    without one, 1080p60 software encoding is CPU-heavy.)
-> 5. Should I write the design doc to a file in your repo or post it here?
 
 **Interesting tradeoff surfaced unprompted:** the venue feed can drop. Ask whether a
 fallback slate ("we'll be right back" image) should be shown automatically — it changes
@@ -110,8 +109,9 @@ implementation-level.
 **Confirming assumptions (Step 3).** After drafting the design in a scratchpad, show only
 what the user didn't decide, e.g.:
 
-> Plan: Smelter on a GPU server adds the score overlay to the venue feed and pushes it to
-> YouTube. Before I write it up, please check these assumptions:
+> I have a general idea for the solution: Smelter on a GPU server adds the score overlay to
+> the venue feed and pushes it to YouTube. It rests on a few assumptions, so please check
+> them first:
 > - The output matches the input: 1080p60, one YouTube destination.
 > - Score updates show on screen within about a second.
 > - The score bug sits top-left; no clock or sponsor logos in v1.
