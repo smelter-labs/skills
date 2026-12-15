@@ -61,10 +61,11 @@ they want. An "Other" or "Type something" entry doesn't fix that, because it isn
 default. Say what you understood and what is missing, e.g.:
 
 > I understand you want a timer shown on a video. Can you tell me more about what you're
-> building: what the video is, who watches it and where, and what the timer is for?
+> building and what the timer is for?
 
-Go on to questions with options only once you know what is being built. If an answer later
-shows that you misread the product, come back to this step.
+If the answer is still partial, say what is clear now and ask about the missing part only.
+If the user doesn't want to explain more, go on with the most likely reading and say what it
+is. If an answer later shows that you misread the product, come back to this step.
 
 ### Find the scope
 
@@ -101,6 +102,16 @@ component, protocol, runtime, or place where processing runs. Everything else: p
 sensible default and note it as an assumption — the user confirms all assumptions in
 Step 3, before the design is presented.
 
+Then look at what kind of unknown it is, because that decides how far to pursue it:
+
+- **What the product does:** who uses it, what viewers see and hear, where the video comes
+  from and goes, what happens during a session. Only the user knows this and a wrong guess
+  spoils the design, so a follow-up is worth it when an answer leaves a gap.
+- **How it's built:** frameworks, languages, hosting, protocols. You can make a good choice
+  here yourself. Ask at most once, with a recommended default, and only if the user is
+  likely to have a preference or an existing stack. Never follow up to narrow it down: pick
+  an option, and give the reason in one line when you confirm assumptions in Step 3.
+
 Use these lenses to find gaps. They are a way to look at any media problem, not a
 questionnaire to walk through:
 
@@ -117,7 +128,7 @@ questionnaire to walk through:
 
 If you notice an **interesting tradeoff** the user probably hasn't considered (e.g.
 "composing in the browser is free but only works in Chrome; composing on a server works
-everywhere but costs GPU time"), present it as a question with options, even if nothing
+everywhere but costs GPU time"), ask about it and explain both sides, even if nothing
 forced you to ask.
 
 ### Match the user's level
@@ -133,12 +144,13 @@ you can go deeper.
 
 Users are often unsure. Every question must be answerable in a few seconds:
 
-- **Don't ask open-ended questions about details.** (Asking what the product is, when you
-  don't know, is the exception: see above.) Offer the likely options, or ask a targeted
-  question the user can extend: "Do you want to support browsers only, or mobile too? Any
-  other platforms?" — not "What platforms do you want to support?"
-- **Derive the options from the use case**, ordered by how likely they are; leave room for
-  "something else".
+- **Make questions about the product easy to extend.** Ask them in plain text, with a few
+  likely answers inside the question, so that the user can combine them, add to them, or
+  describe something else: "How would people stream from the desktop: a web page, OBS, or
+  both?" — not "What are your media sources?", which gives them nothing to start from.
+- **Offer a list of options only for closed choices**, where one of the options is almost
+  certainly the whole answer (managed or self-hosted, backend language). If the user might
+  combine options, add to them, or say "it depends", ask in plain text.
 - **Give a default for "not sure"**, and say why it's a safe start ("If you're not sure,
   start with browser only — adding mobile later doesn't change the architecture much").
   When the user is unsure, take the default and record it as an assumption.
@@ -146,38 +158,66 @@ Users are often unsure. Every question must be answerable in a few seconds:
   people be able to watch the call later?"), not the implementation ("HLS or MP4
   recording?"). Bring in technical terms only when the user has shown they know them, or
   when the choice matters and can be explained in one line.
-- **Say why you're asking — in every question.** Add one line, in the user's terms, on
-  what the answer changes ("server-side transcription means call audio passes through
-  your servers"). The user should never have to guess why a question matters: a bare
+- **Say why you're asking — in every question.** Add one short sentence, in the user's
+  terms, on what the answer changes ("server-side transcription means call audio passes
+  through your servers"). The user should never have to guess why a question matters: a bare
   "One viewer or several?" leaves them wondering, while "One viewer or several? (Several
   viewers who can all draw means syncing their marks and recording more streams.)" lets
   them answer confidently. If you can't name what the answer changes, don't ask.
 
-Example, instead of "What are your media sources?":
+### Keep it a conversation
 
-> Where will participants join from?
-> 1. Browser only (simplest — recommended to start)
-> 2. Browser + mobile apps
-> 3. Something else (e.g. phone dial-in, existing camera streams)
+- **Ask one question per message**, in plain text, and end the turn. A list of questions
+  feels like a form, and people answer the first one and skim the rest. Two questions joined
+  with "and" are still two questions.
+- **Keep the message short:** a sentence on what you understand (only if it changed), the
+  question, and why it matters. Three or four lines in total. For example:
 
-### Ask in rounds
+  > So people go live from their phone or desktop and switch between them mid-stream, while
+  > viewers see one uninterrupted broadcast.
+  >
+  > What would they stream from the desktop: a webcam in a web page, a shared screen, OBS, or
+  > a mix? This decides how the desktop video gets to the server.
 
-- **First round:** only the questions that shape the whole system. Usually 3–6 questions.
-- **Follow-ups** only after the answer that triggers them (ask "available immediately or
-  after the call?" only once the user wants recordings).
-- **Stop** when the remaining unknowns wouldn't change the design — usually after one or
-  two rounds. Don't interrogate; remaining unknowns become assumptions that the user
-  confirms in Step 3.
-- **Leave nothing open that the user could answer.** If something would end up as an
-  "open question" (data location, device orientation, retention…), either ask it now or
-  turn it into an assumption with a default. The doc has no open-questions section.
-- If the user's first message is already detailed, you may need no questions at all — say
-  what you understood and go straight to drafting (Steps 2–3 still apply).
+- **Ask the most important question first**, the one whose answer changes the design most.
+  The user may stop at any point, and the answer often settles other questions too.
+- **Check the picture after every answer.** Can you now describe a session from start to
+  end: who does what, and what viewers see? If a gap there would change the architecture,
+  ask about the biggest one next. Pick it based on the answer, not from a list you prepared.
+- **Read typed answers closely.** "Maybe", "etc.", or "different ways" often hide a
+  requirement. Follow up if it could change the architecture ("You said maybe chat on the
+  recording too: should the recording look like the stream, or be clean?").
+- **Ask stack questions last and once**, or not at all if none of them matter.
+- **Only closed choices can be asked together**, and only in a structured question tool, which
+  shows them one at a time.
+- **If the first message is already detailed**, you may need no questions at all: say what
+  you understood and go straight to drafting (Steps 2–3 still apply).
 
-**Asking mechanics:** once you know what is being built, if a structured question tool is
-available (e.g. `AskUserQuestion` in Claude Code), use it — one question per item, with the
-options and the recommended default first. Otherwise, ask in plain text with numbered
-options per question so the user can answer like "1: 2, 2: yes, 3: not sure".
+### Know when to stop
+
+The user decides how much to explain. Questions are an offer to get a better design, not a
+gate they have to pass.
+
+- **"Not sure", or a skipped question, settles that one point.** Take the default. Don't
+  ask about it again in different words.
+- **"You decide", "just go with something", or any sign of impatience ends the questions.**
+  Take defaults for everything still open and continue to Step 2.
+- **Never ask the same thing twice.** If a follow-up didn't settle it, assume the most
+  likely reading.
+- **Make stopping easy.** Say once, with the second question, that they can leave the rest to
+  you ("or tell me to pick sensible defaults"). Don't repeat it in every message.
+- **Stop on your own** when the remaining unknowns wouldn't change the architecture. Two
+  to four product questions are usually enough; smaller gaps become assumptions.
+- **Nothing stays open.** Whatever wasn't answered (data location, device orientation,
+  retention…) becomes an assumption that the user confirms in Step 3. If even the product
+  is still partly unclear, put your reading of it first in that list. The doc has no
+  open-questions section.
+
+**Asking mechanics:** ask about the product in plain text. A structured question tool (e.g.
+`AskUserQuestion` in Claude Code) is only for closed choices, with the recommended default
+first: it makes typing an answer look like the exception, while the user's own words are
+usually the most useful input. Without such a tool, ask closed choices in plain text with
+numbered options, one question per message.
 
 `references/examples.md` shows the reasoning on three very different requests. They
 illustrate the way of thinking — do not copy their questions to other use cases.
@@ -246,7 +286,7 @@ draft is ready" or "The design is done", and don't mention the draft or its file
 - List every default you picked and every decision the user didn't make themselves:
   product behavior (e.g. "marks fade after ~5 s"), platform and framework choices, scale,
   retention, cost-relevant choices, and unverified third-party facts together with the
-  fallback the design uses. One line each, grouped briefly, in the user's vocabulary.
+  fallback the design uses. For stack choices, add why you picked them. One line each, grouped briefly, in the user's vocabulary.
 - Don't repeat what the user already told you, and don't restate the architecture: at
   most one line saying what the design is, so the assumptions have context.
 - If drafting surfaced a new question only the user can answer, ask it here, with options

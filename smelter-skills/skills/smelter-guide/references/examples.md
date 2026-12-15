@@ -25,42 +25,54 @@ becomes relevant when something must turn the call into *one* video: composed re
 livestreaming the call, server-side layouts. Finding out whether that's in scope is what
 decides the Smelter verdict.
 
-**First round** (each question shapes the system; all have a safe default):
+**First question** — about the product, in plain text, on what decides the Smelter verdict:
 
-> 1. Where will people join from?
->    1. Browser only (simplest — recommended to start)
->    2. Browser + mobile apps
->    3. Something else (e.g. phone dial-in)
-> 2. Should calls be recorded so people can watch them later? A recording that shows
->    everyone in one video needs a server that combines the streams. (yes / no / not
->    sure — if not sure, I'll design so recording can be added later)
-> 3. Do you want any AI features, like live captions, translation, or meeting notes? They
->    add a speech or AI service to the pipeline. If you're not sure, I'll leave them out
->    and note where they'd fit.
-> 4. Should calls ever be streamed to a bigger audience, e.g. on YouTube or a public page?
->    That adds a step that turns the call into one video stream.
-> 5. Do you prefer a managed service for the call infrastructure, or hosting it yourself?
->    (Managed is much faster to ship; self-hosting gives more control and can be cheaper
->    at large scale.)
-> 6. Any preference for the language of your backend (e.g. TypeScript, Python)? It
->    decides which SDKs and integration style I pick.
+> So people join a call from their own devices and see each other.
+>
+> Does anything happen with a call beyond the people in it, like a recording to watch later,
+> or streaming it to YouTube? That needs a server that turns the call into one video.
 
-**Follow-ups depend on answers.** Only if recordings are wanted:
+**The next question depends on the answer.** Suppose the user replies "it's for online
+lessons, maybe recordings". "Maybe recordings" could add a whole server component, so it's
+worth a follow-up:
 
-> Should a recording be available right after the call ends, or is it fine if it takes a
-> few minutes to process? And should it be one video with everyone in a grid, or
-> separate tracks per person (useful for editing)?
+> What should a lesson recording show: everyone in one video, or mainly the teacher and the
+> shared screen? This decides how the recording is put together. If you haven't decided, I
+> can go with everyone, or pick sensible defaults for the rest too.
 
-Only if AI features are wanted: should they run on the user's device (no server cost,
-depends on device power) or on the server (consistent quality, audio goes through your
-servers)?
+If the user replies "not sure, whatever is simplest", that settles it: take the default and
+don't ask about recordings again. When the recording is ready becomes an assumption.
+
+**One more question**, because the answer changes what has to be built:
+
+> Would people join from a browser, a mobile app, or both? A mobile app is a separate client
+> to build.
+
+Each message asks one thing. The number of people in a lesson isn't asked: assume a typical
+class and let the user correct it in Step 3.
+
+**Stack questions come last, once, as closed choices.** They can go together in a structured
+question tool:
+
+> 1. Do you prefer a managed service for the calls, or hosting it yourself? (Managed is much
+>    faster to ship; self-hosting gives more control and can be cheaper at large scale.)
+>    1. Managed (recommended)
+>    2. Self-hosted
+> 2. Which language do you prefer for the backend? (It decides which SDKs I pick.)
+>    1. TypeScript (recommended)
+>    2. Python
+>    3. Another one
+
+Without an answer, the design uses a managed service and TypeScript, and the assumptions say
+why. There is no follow-up about frameworks or providers.
 
 **Not asked:** codecs, protocols, GPU types, layout details — they don't change the
 architecture at this level, or the user can't be expected to know. They become
 assumptions, shown to the user for confirmation before the design (Step 3).
 
-**Stopping.** After the first round and at most one follow-up round, the design is
-determined. If the user wants no recordings and no streaming, the doc says plainly that
+**Stopping.** After the stack questions, the design is determined. If the user says "just
+design something reasonable" after the first question, stop there and turn the rest into
+assumptions. If the user wants no recordings and no streaming, the doc says plainly that
 Smelter isn't needed yet and where it would fit later.
 
 ---
@@ -79,7 +91,9 @@ maybe a clock, lower thirds, sponsor logos. Then: how does the score get onto th
 and how quickly? Do the graphics already exist somewhere? Does anyone switch scenes (replays, ad breaks,
 "starting soon")? What if the venue feed drops?
 
-**First round** — only what changes the design:
+**Questions** — only what changes the design. The product is already clear and the user is
+technical, so there is nothing to explore in plain text. These are closed choices that can go
+together in a structured question tool (without one, ask them one per message):
 
 > 1. How do score updates arrive? (Decides whether the backend needs a push endpoint or a
 >    polling loop, and how quickly the overlay reacts.)
@@ -104,7 +118,7 @@ the scene logic (react to input state) but costs little.
 **Not asked:** YouTube ingest details, AAC parameters, layout coordinates — standard or
 implementation-level.
 
-**Stopping.** One round is enough; everything else becomes assumptions.
+**Stopping.** These questions are enough; everything else becomes assumptions.
 
 **Confirming assumptions (Step 3).** After drafting the design in a scratchpad, show only
 what the user didn't decide, e.g.:
@@ -140,21 +154,25 @@ the existing app? What does the recording look like? When and where is it needed
 **What Smelter has to do with it.** Several live streams have to become one video, so
 Smelter is a good fit for this part, with one instance per recorded call.
 
-**First round** — only where the new part touches the existing system, and what it produces:
+**First question** — where the new part touches the existing system, in plain text because
+the options can't cover every setup:
 
-> 1. What does your app use to connect the calls? (Decides how the recorder gets everyone's
->    video.)
->    1. A hosted service or an open-source media server — which one?
->    2. Participants connect directly to each other (then each of them also has to send
->       their video to the recorder)
->    3. Not sure — tell me which library or service is in your code and I'll work it out
-> 2. When is the recording needed? (Decides whether it's one file at the end or something
+> What does your app use to connect the calls, for example a hosted service or an open-source
+> media server? This decides how the recorder gets everyone's video. If you're not sure, the
+> name of the library in your code is enough.
+
+**Then the closed choices** about what the new part produces, together in a structured
+question tool:
+
+> 1. When is the recording needed? (Decides whether it's one file at the end or something
 >    people can open while the call is still running.)
 >    1. After the call, as a file (simplest — recommended)
 >    2. Already during the call
-> 3. Is screen sharing part of your calls? (The layout has to switch when someone shares.)
-> 4. Where should finished recordings go? If you're not sure, I'll assume the file storage
->    your app already uses.
+> 2. Is screen sharing part of your calls? (The layout has to switch when someone shares.)
+>    1. Yes
+>    2. No
+
+Where finished recordings go isn't asked: assume the file storage the app already uses.
 
 **Not asked:** which platforms people join from, AI features, livestreaming, or managed vs
 self-hosted call infrastructure. They are outside the part the user asked about. Compare
@@ -163,5 +181,5 @@ with Example 1, where the same topics shape the whole product.
 **In the design doc.** The architecture marks what exists and what is new, e.g.
 `Participants → SFU (existing) → Smelter (new) → MP4 → file storage (existing)`.
 
-**Stopping.** One round is enough. The layout, resolution, and what starts the recording
+**Stopping.** These questions are enough. The layout, resolution, and what starts the recording
 become assumptions for Step 3.
