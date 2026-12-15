@@ -46,7 +46,45 @@ would build. Don't list features that could be part of any product (AI, recordin
 captions) as examples of their own, and don't add a "something else" entry, since the
 answer is free-form anyway. Don't ask any other questions in this message.
 
+### If the description doesn't tell you what they're building
+
+Before asking anything with options, check that you can say in one sentence what the
+product (or the part of it) is, who uses it, and what the video shows. "Design a video call
+app" passes: the details are missing, but the kind of product is clear. "I want to add a
+timer to the video" doesn't: it could be a workout app, a sports broadcast, an exam
+recording, or a one-off edit.
+
+If you can't, ask the user to describe it in their own words, in plain text, and end the
+turn. Don't use a structured question tool and don't offer options or product ideas: they
+would be guesses, and they push the user to pick the closest one instead of saying what
+they want. An "Other" or "Type something" entry doesn't fix that, because it isn't the
+default. Say what you understood and what is missing, e.g.:
+
+> I understand you want a timer shown on a video. Can you tell me more about what you're
+> building: what the video is, who watches it and where, and what the timer is for?
+
+Go on to questions with options only once you know what is being built. If an answer later
+shows that you misread the product, come back to this step.
+
+### Find the scope
+
+Decide whether the user is describing a whole product or one part of an existing or larger
+system ("we have a video call app and need to add recordings"). If it's a part, design only
+that part:
+
+- Treat the rest of the system as fixed. Ask about it only where it touches this part: what
+  streams or files come in (protocol, codec, who sends them), what has to come out, and what
+  triggers or controls it.
+- Don't ask about or suggest features outside that part. If something outside it blocks the
+  design or makes it much worse, say so in one line.
+- If the scope isn't clear, make it the first question: "Is this a new product, or are you
+  adding it to something you already have?"
+
+A short request isn't necessarily a vague one: it may describe a small part precisely.
+
 ### Picture the finished product
+
+When the scope is one part of a system, do this for that part only.
 
 Before asking anything, imagine the finished product from its end users' point of view:
 who uses it, on what devices, what they see and hear, what happens before, during, and
@@ -95,9 +133,10 @@ you can go deeper.
 
 Users are often unsure. Every question must be answerable in a few seconds:
 
-- **Never ask open-ended questions.** Offer the likely options, or ask a targeted question
-  the user can extend: "Do you want to support browsers only, or mobile too? Any other
-  platforms?" — not "What platforms do you want to support?"
+- **Don't ask open-ended questions about details.** (Asking what the product is, when you
+  don't know, is the exception: see above.) Offer the likely options, or ask a targeted
+  question the user can extend: "Do you want to support browsers only, or mobile too? Any
+  other platforms?" — not "What platforms do you want to support?"
 - **Derive the options from the use case**, ordered by how likely they are; leave room for
   "something else".
 - **Give a default for "not sure"**, and say why it's a safe start ("If you're not sure,
@@ -135,12 +174,12 @@ Example, instead of "What are your media sources?":
 - If the user's first message is already detailed, you may need no questions at all — say
   what you understood and go straight to drafting (Steps 2–3 still apply).
 
-**Asking mechanics:** if a structured question tool is available (e.g. `AskUserQuestion`
-in Claude Code), use it — one question per item, with the options and the recommended
-default first. Otherwise, ask in plain text with numbered options per question so the user
-can answer like "1: 2, 2: yes, 3: not sure".
+**Asking mechanics:** once you know what is being built, if a structured question tool is
+available (e.g. `AskUserQuestion` in Claude Code), use it — one question per item, with the
+options and the recommended default first. Otherwise, ask in plain text with numbered
+options per question so the user can answer like "1: 2, 2: yes, 3: not sure".
 
-`references/examples.md` shows the reasoning on two very different requests. They
+`references/examples.md` shows the reasoning on three very different requests. They
 illustrate the way of thinking — do not copy their questions to other use cases.
 
 ## Step 2 — Draft the design
@@ -150,17 +189,19 @@ directory — not to the user's project and not into the chat yet. Drafting is h
 the assumptions the design really depends on; the user sees them in Step 3 and the
 finished doc in Step 4.
 
-Design the **whole media pipeline**, not just the Smelter part. Smelter is often one
+Design the **whole media pipeline within the scope** from Step 1, not just the Smelter part.
+Components the user already has stay as they are. Smelter is often one
 component among several (SFU, signaling, CDN, storage, AI services), and sometimes it is
 not needed at all.
 
 1. **Map the media flow:** every source → processing → every destination, with protocols.
-2. **Judge Smelter's fit honestly** using `references/smelter-fit.md`. Smelter is for
-   *composing and modifying* video/audio: layouts, overlays, mixing, effects, transcoding
-   between protocols as part of a composition. If the product has no composition step
-   (e.g. a plain video call with no recordings or livestream, or a simple one-off file
-   transcode better done with FFmpeg), say so plainly — recommending Smelter where it
-   isn't needed costs the user's trust.
+2. **Judge Smelter's fit honestly** using `references/smelter-fit.md` ("Judging the fit"),
+   and check the design against its "Weaknesses and limits". Smelter is for
+   *composing and modifying* video/audio: layouts, overlays, mixing, effects, and live
+   transcoding to another codec, resolution, or bitrate. If the product needs none of that
+   (e.g. a plain video call with no recordings or livestream, or streams that only change
+   protocol), or it's a simple one-off file transcode better done with FFmpeg, say so
+   plainly — recommending Smelter where it isn't needed costs the user's trust.
 3. **Pick the Smelter interface and runtime** (see `references/smelter-fit.md` →
    "Choosing an interface"): TS SDK on Node.js, TS SDK in the browser via WASM,
    web-client, the HTTP API from any language, or Fishjam's managed compositions.
@@ -240,7 +281,8 @@ Verdict — **Good fit** / **Partial fit** (Smelter handles X; Y needs other too
 ## Architecture
 Media flow from sources to destinations, one line per path, with protocols, e.g.
 `Browser → (WebRTC) → Fishjam room → (WHIP) → Smelter composition → (RTMP) → YouTube`.
-Then each component and its role in 1–2 lines.
+Then each component and its role in 1–2 lines. Mark which ones already exist and stay
+unchanged, and which are new.
 
 ## Smelter specifics
 - Interface & runtime (and why)
@@ -248,7 +290,7 @@ Then each component and its role in 1–2 lines.
 - Inputs: type, protocol, codec, who sends them
 - Outputs & encoders: type, protocol, codec, destination
 - Scene structure: the layout(s), overlays, how the scene changes and who triggers it
-- Resources: images, fonts, shaders, web renderers
+- Resources: images, fonts, shaders (web renderers only to reuse an existing web page)
 - Gaps: anything Smelter doesn't support and the workaround
 
 ## Tradeoffs & alternatives
@@ -278,10 +320,13 @@ After the doc, offer to start implementing it in the same session. For implement
 
 ## Reference files
 
-- `references/smelter-fit.md` — what Smelter is good at, its interfaces and runtimes, and
-  supported protocols, codecs, and encoders. Open for every design.
+- `references/smelter-fit.md` — Smelter's strengths, limits, good and poor fits, its
+  interfaces and runtimes, and supported protocols, codecs, and encoders. Open for every
+  design.
 - `references/pipeline-components.md` — the rest of the pipeline: protocols and their
   latency, open-source SFUs, FFmpeg/GStreamer, CDNs and managed streaming, AI services.
 - `references/fishjam.md` — Fishjam (managed SFU by Software Mansion) and its Smelter
   integration. Open whenever video calls, rooms, or an SFU are involved.
-- `references/examples.md` — two worked examples of the Step 1 reasoning, plus a Step 3 assumption check.
+- `references/examples.md` — three worked examples of the Step 1 reasoning (a vague product, a
+  detailed technical request, one part of an existing system), plus a Step 3 assumption
+  check.

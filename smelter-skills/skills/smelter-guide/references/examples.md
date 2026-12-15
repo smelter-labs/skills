@@ -1,9 +1,10 @@
 # Worked examples
 
-Two requests from very different domains, showing the Step 1 reasoning: picturing the
-finished product, choosing what to ask, phrasing questions for the user's level, and
-deciding when to stop. The second also shows the Step 3 assumption check. **These illustrate a way of thinking — do not reuse their questions
-for other use cases.** Derive questions from whatever the user actually describes.
+Three very different requests, showing the Step 1 reasoning: finding the scope, picturing
+the finished product, choosing what to ask, phrasing questions for the user's level, and
+deciding when to stop. The second also shows the Step 3 assumption check. **These
+illustrate a way of thinking — do not reuse their questions for other use cases.** Derive
+questions from whatever the user actually describes.
 
 ---
 
@@ -75,7 +76,7 @@ are fine. Much is already settled: input, output, language. Smelter is a clear f
 
 **Picturing the finished product.** A viewer on YouTube sees the match with a score bug,
 maybe a clock, lower thirds, sponsor logos. Then: how does the score get onto the screen,
-and how quickly? Who designs the graphics? Does anyone switch scenes (replays, ad breaks,
+and how quickly? Do the graphics already exist somewhere? Does anyone switch scenes (replays, ad breaks,
 "starting soon")? What if the venue feed drops?
 
 **First round** — only what changes the design:
@@ -84,9 +85,11 @@ and how quickly? Who designs the graphics? Does anyone switch scenes (replays, a
 >    polling loop, and how quickly the overlay reacts.)
 >    1. Your API pushes them (webhook / WebSocket) — lowest delay
 >    2. We poll the API — simpler, a few seconds of delay
-> 2. Who designs the graphics? (Decides how overlays are rendered.)
->    1. Simple shapes and text built in code (Smelter's native components — lightest)
->    2. Designers deliver HTML/CSS (rendered with `WebView` — flexible, but needs the
+> 2. Do you already have the overlay graphics as a web page? (Decides how overlays are
+>    rendered.)
+>    1. No, or it can be rebuilt (made from Smelter's own components — lightest,
+>       recommended)
+>    2. Yes, and we want to reuse it as it is (rendered with `WebView` — needs the
 >       Chromium-enabled build and more resources)
 > 3. Does an operator need to switch scenes live (e.g. "starting soon", ad break,
 >    replay), or is it one fixed layout? If unsure, I'll assume one layout with
@@ -119,3 +122,46 @@ what the user didn't decide, e.g.:
 
 If the user says "add a game clock", update the draft (scene, data source, assumptions)
 and show what changed before presenting the doc.
+
+---
+
+## Example 3 — one part of an existing system
+
+> "We have a video call app and want to add recordings with everyone in one video."
+
+**Finding the scope.** The app exists; only the recording is new. The request is short, but
+it isn't vague: it says what goes in (the call) and what comes out (one composed video).
+The call itself, its clients, and its SFU stay as they are.
+
+**Picturing this part only.** A call starts, something starts the recording, people join and
+leave, the call ends, and someone watches the result. Then: how do the streams get out of
+the existing app? What does the recording look like? When and where is it needed?
+
+**What Smelter has to do with it.** Several live streams have to become one video, so
+Smelter is a good fit for this part, with one instance per recorded call.
+
+**First round** — only where the new part touches the existing system, and what it produces:
+
+> 1. What does your app use to connect the calls? (Decides how the recorder gets everyone's
+>    video.)
+>    1. A hosted service or an open-source media server — which one?
+>    2. Participants connect directly to each other (then each of them also has to send
+>       their video to the recorder)
+>    3. Not sure — tell me which library or service is in your code and I'll work it out
+> 2. When is the recording needed? (Decides whether it's one file at the end or something
+>    people can open while the call is still running.)
+>    1. After the call, as a file (simplest — recommended)
+>    2. Already during the call
+> 3. Is screen sharing part of your calls? (The layout has to switch when someone shares.)
+> 4. Where should finished recordings go? If you're not sure, I'll assume the file storage
+>    your app already uses.
+
+**Not asked:** which platforms people join from, AI features, livestreaming, or managed vs
+self-hosted call infrastructure. They are outside the part the user asked about. Compare
+with Example 1, where the same topics shape the whole product.
+
+**In the design doc.** The architecture marks what exists and what is new, e.g.
+`Participants → SFU (existing) → Smelter (new) → MP4 → file storage (existing)`.
+
+**Stopping.** One round is enough. The layout, resolution, and what starts the recording
+become assumptions for Step 3.

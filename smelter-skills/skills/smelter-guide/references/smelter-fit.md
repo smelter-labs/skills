@@ -14,20 +14,144 @@ offline (files in → files out, as fast as the hardware allows).
 
 ## Strengths
 
-- **GPU-only pipeline with H.264.** With hardware H.264 (`vulkan_h264` decoder/encoder),
-  decoded frames never leave GPU memory: decode → compose → encode all happen on the GPU.
-- **Easy layouts.** Built-in components (`View`, `Tiles`, `Rescaler`, `Text`, `Image`,
-  `InputStream`) cover common layouts — grids, side-by-side, picture-in-picture, lower
-  thirds, overlays — with little code, and support animated transitions.
-- **Custom effects.** For advanced cases, write your own WGSL shaders (chroma key, color
-  grading, custom transitions, generative graphics) and use them as components.
-- **Works for low latency and high latency alike.** Fits interactive, low-latency setups
-  (WebRTC via WHIP/WHEP, RTP) and also supports protocols where latency is expected to be
-  large (HLS, MP4 recording).
-- **Web content in the scene.** `WebView` renders a live web page (via embedded Chromium)
-  into the video — useful when graphics are designed in HTML/CSS.
-- **Side channel.** Decoded frames/audio can be exposed over a Unix socket for external
-  processing (e.g. ML), with a Python consumer SDK.
+- **Layouts that change while live.** Inputs, outputs, and scenes can be added, removed, or
+  updated at any moment without restarting the pipeline. This is the main advantage over
+  FFmpeg filter graphs, where the inputs and the layout are fixed up front.
+- **Little code for common layouts.** Built-in components (`View`, `Tiles`, `Rescaler`,
+  `Text`, `Image`, `InputStream`) cover grids, picture-in-picture, lower thirds, and
+  overlays, with animated transitions. Scenes are React components or JSON.
+- **Mixed sources kept in sync.** WebRTC, RTMP, RTP, HLS, and MP4 inputs can be combined in
+  one scene; Smelter handles buffering, timestamps, scaling, and audio resampling.
+- **One set of inputs, many outputs.** Each input is decoded once and can be used in any
+  number of outputs, each with its own layout, resolution, codec, and protocol (e.g. a 16:9
+  stream to YouTube, a vertical version, and an MP4 recording).
+- **GPU-only pipeline with H.264.** With `vulkan_h264` decoding and encoding, frames stay in
+  GPU memory, which makes it much cheaper per stream than CPU pipelines. Published
+  benchmark, AWS `g4dn.xlarge` (Nvidia T4), 1080p30, 4 inputs per output: 24 inputs →
+  6 outputs on the GPU vs 4 inputs → 1 output with software H.264 (`ultrafast`).
+- **Custom effects.** WGSL shaders (chroma key, color grading, custom transitions,
+  generative graphics) are used like any other component.
+- **Existing web graphics can be reused.** `WebView` renders a web page (embedded Chromium)
+  into the video. Use it only when the user already has such a page; build new graphics
+  from Smelter components.
+- **AI analysis of live media.** The side channel gives a Python process decoded frames and
+  audio; with `delay_ms` it gets them early enough for results (boxes, captions) to land on
+  the matching frame.
+- **Same scene model live, offline, and in the browser**, so a live layout can be reused to
+  render files or to compose client-side.
+
+## Weaknesses and limits
+
+Check the design against this list. A limit with a workaround doesn't make Smelter a worse
+fit: include the workaround in the design and mention it in the doc. A limit without one
+can rule Smelter out for that part of the pipeline.
+
+**Media**
+
+- **No passthrough for unmodified streams.** If an output just shows one input unchanged,
+  Smelter still decodes and encodes it, which is wasted work. This isn't a drawback when the
+  output is composed or modified, because any tool has to re-encode then.
+- **Every output is a separate encode.** Sending the same picture to three RTMP
+  destinations encodes it three times. (Viewers of one `whep_server` output share one
+  encode.)
+  - *Workaround:* send one output to a local relay (e.g. MediaMTX, FFmpeg) that forwards it
+    to all destinations without re-encoding.
+  - Not supported natively today, but the Smelter team is open to the idea.
+- **Codecs: H.264, VP8, VP9, AAC, Opus only.** No HEVC or AV1. Hardware acceleration is
+  H.264 only and not available on macOS yet (coming soon).
+  - *Workaround:* transcode before or after Smelter (e.g. with FFmpeg), at the cost of an
+    extra encode.
+- **8-bit SDR only.** No HDR or 10-bit video.
+- **One output framerate per instance** (default 30 fps), shared by all outputs.
+  - *Workaround:* configure the framerate the design needs; if outputs need different
+    framerates, run separate instances.
+- **Basic audio.** Per-input volume and mixing to mono or stereo. No EQ, compression, noise
+  suppression, echo cancellation, or surround sound.
+  - *Workaround:* process audio before it reaches Smelter (browsers already do echo
+    cancellation and noise suppression on microphone input).
+- **No adaptive bitrate, LL-HLS, or DRM.** The `hls` output is a single rendition.
+  - *Workaround:* send one high-quality output to a managed streaming service or packager.
+
+**Extending it**
+
+- **The side channel is read-only and same-machine.** Processed frames can't be returned
+  through it. A consumer that is too slow misses some frames, but the composed output is
+  not affected.
+  - *Intended approach:* the model detects things and updates the scene or shader parameters,
+    and Smelter modifies the video. Only a model that generates frames itself has to run
+    outside Smelter and send its result in as an input.
+- **Pause and seek work only for `mp4` inputs.** Live inputs can't be paused or rewound.
+  - *Workaround:* record first, then play the recording as another input.
+- **The browser (WASM) runtime is limited:** Chromium-based browsers only, slower than the
+  server, few inputs and outputs, and it stops when the user closes the tab.
+  - *Workaround:* compose on a server.
+
+## Judging the fit
+
+Ask one question first: **does the video or audio itself have to change** — composed,
+modified, or transcoded to another codec, resolution, or bitrate? If the encoded streams
+only need to be moved or repackaged, Smelter isn't needed.
+
+If the same result is easy to get on the client, mention that as an alternative, e.g. laying
+out call participants with CSS, or drawing a score or captions over the video player. It
+saves the server cost, but only works where you control the player: the result isn't part
+of the video, so it won't show up in a recording or on YouTube/Twitch.
+
+**Good fit**
+
+- Composed recording or livestream of a call, webinar, or podcast.
+- Live overlays and graphics driven by data or an operator.
+- Multi-camera or multi-source production with live switching.
+- Automated streams that software runs instead of a person, e.g. starting a stream when
+  something happens, or an AI agent that switches scenes and controls the graphics.
+- Live video modified based on what an AI model detects: the model reads frames or audio
+  from the side channel and updates the scene, and Smelter does the actual modification
+  (e.g. boxes and labels, blurring a face, zooming in on the speaker, captions).
+- Batch rendering of templated videos from several sources.
+- Simple compositions too, e.g. a static watermark or two videos side by side. FFmpeg can do
+  these, but it's slower when composing on the CPU and hard to set up on the GPU.
+- Several differently composed versions of the same live sources.
+- Live transcoding: changing the codec, resolution, or bitrate, or producing several
+  variants of one stream.
+
+**Poor fit**
+
+- **Only the protocol or container changes** (e.g. RTMP → HLS without transcoding). Smelter
+  always decodes and encodes, which is wasted work here.
+  - *Alternative:* FFmpeg, MediaMTX.
+- **Trimming, concatenating, or remuxing files**, with no change to the picture. The encoded
+  video can be copied as it is.
+  - *Alternative:* FFmpeg.
+- **A simple layout shown only in your own app** (e.g. a grid of participants in a video
+  call). The client already receives the streams and can arrange them with CSS, so composing
+  them on a server only adds cost and latency.
+  - *Alternative:* client-side layout, with an SFU delivering the streams.
+- **A different layout for every viewer.** Works, but it's expensive: one encode per viewer.
+  - *Alternative:* client-side layout. Use Smelter when the client can't do it: weak devices,
+    limited bandwidth for many streams, or a player you don't control.
+- **HEVC/AV1, HDR, or 10-bit output.** Smelter encodes only H.264, VP8, and VP9, in 8-bit SDR.
+  - *Alternative:* FFmpeg, GStreamer.
+- **Adaptive bitrate or DRM delivery.** The `hls` output is a single rendition without DRM.
+  - *Alternative:* a managed streaming service or packager, with Smelter feeding it if the
+    stream is composed.
+- **A model that generates the video frames itself** (e.g. face swap, generative video). The
+  side channel is read-only, so a model can't return frames through it. This doesn't apply
+  to models that only detect things and let Smelter modify the video (see good fit above).
+  - *Alternative:* run the model outside Smelter. If its result also needs composing, send
+    it in as an input; the extra encode is small next to the cost of such a model.
+- **Audio-only processing.** Audio support is limited to per-input volume and mixing.
+  - *Alternative:* dedicated audio tools.
+- **One person running their own stream by hand from a desktop.** Smelter is controlled from
+  code and has no ready-made operator app.
+  - *Alternative:* OBS. Smelter makes sense once software has to run the stream (see
+    automated streams above).
+- **In-browser composition that must work in Safari or Firefox.** The WASM runtime supports
+  only Chromium-based browsers.
+  - *Alternative:* Smelter on a server.
+
+**Partial fit** is common and fine: one path needs composition and the others don't. Route
+only the composed path through Smelter (e.g. the SFU serves the call, Smelter only makes
+the recording).
 
 ## Choosing an interface
 
@@ -67,7 +191,7 @@ No SRT, RTSP, or MPEG-TS-over-UDP input — bridge those with a gateway (see
 | `rtmp_client` | H.264 (VP8/VP9 via E-RTMP) | AAC, Opus | YouTube, Twitch, other RTMP ingests. |
 | `rtp_stream` | H.264, VP8, VP9 | Opus | Low-latency transport to another system. |
 | `whip_client` | H.264, VP8, VP9 | Opus | Push to a WebRTC SFU / WHIP ingest. |
-| `whep_server` | H.264, VP8, VP9 | Opus | Serve WebRTC directly to viewers (small audiences; use an SFU/CDN to scale). |
+| `whep_server` | H.264, VP8, VP9 | Opus | Serve WebRTC directly to viewers. All viewers share one encode; add an SFU when one machine can't serve them all. |
 
 Browser (WASM) outputs: `canvas`, `stream` (`MediaStream`), `whip_client`.
 
@@ -77,10 +201,27 @@ capable GPU and the `gpu-video` build), `ffmpeg_vp8`, `ffmpeg_vp9` (software), `
 
 ## Deployment facts that affect design
 
-- Runs as a Docker image or binary on Linux. Without a GPU it runs on CPU (rendering
-  emulated, software codecs) — fine for development and light loads; use a GPU for
-  production and performance-sensitive work.
-- Hardware H.264 needs a GPU with Vulkan Video support.
-- `WebView` needs the build with web rendering (embedded Chromium) enabled; it is heavier
-  than native components.
+- **Run one Smelter instance per room / session / event.** All inputs of an instance share
+  one queue, so unrelated inputs can affect each other (e.g. a delayed `required` input
+  holds back every output). Use multiple outputs of one instance for different versions of
+  the same session, not for unrelated sessions. Starting, stopping, and placing instances
+  across machines is the application's job; several instances can share a machine and GPU.
+- **Don't expose the Smelter API publicly.** Keep it on a private network, with your backend
+  in front of it. With `smelter-web-client` the browser calls the API directly, so put an
+  authenticating proxy in between and isolate the instance from the rest of the
+  infrastructure.
+- **The application owns the state and handles reconnects.** Some inputs and outputs recover
+  from a dropped connection on their own (e.g. `rtmp_server` and `whip_server` accept the
+  sender again); for others, the application registers them again. The same goes for a
+  restarted instance: it starts empty, so keep the desired inputs, outputs, and scene in
+  the application.
+- Runs on Linux (Docker image or binary) and macOS (binary). Without a GPU it runs on CPU
+  (rendering emulated, software codecs) — fine for development and light loads; use a GPU
+  for production and performance-sensitive work.
+- Hardware H.264 needs a GPU with Vulkan Video support, so it isn't available on macOS
+  yet (coming soon) — use Linux for production.
+- **Prefer Smelter components over `WebView`**, also when the design comes as HTML/CSS:
+  recreate it as a scene. `WebView` is for reusing a web page the user already has and
+  doesn't want to rebuild. It is much heavier and needs the build with web rendering
+  (embedded Chromium).
 - Offline processing (faster than real time) is a server mode, separate from live.

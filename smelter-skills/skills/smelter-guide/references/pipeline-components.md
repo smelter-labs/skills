@@ -20,9 +20,10 @@ check its current state on the web before recommending it.
 **Gateways** for unsupported protocols: FFmpeg, GStreamer, or MediaMTX can convert
 SRT/RTSP/MPEG-TS into RTMP, RTP, or WHIP for Smelter, and back.
 
-**Scaling viewers:** Smelter produces streams; it is not a distribution network. For many
-viewers, send its output to an SFU (WebRTC audiences), a CDN in front of HLS, or a platform
-(YouTube/Twitch) via RTMP.
+**Scaling viewers:** Smelter's `whep_server` output can serve WebRTC viewers directly, and
+all of them share one encode. When one machine can't serve them all, send the output to an
+SFU. With the `hls` output, put a CDN in front. To reach viewers on a platform
+(YouTube/Twitch), send it there via RTMP.
 
 ## SFUs (video-call infrastructure)
 
@@ -45,13 +46,13 @@ the chosen SFU supports.
 
 ## File and offline processing
 
-- **FFmpeg** — the default for simple, one-off operations: transcode, trim, concatenate,
-  remux, thumbnails, static overlays. If a task is a single FFmpeg command and has no
-  dynamic layout, Smelter is likely unnecessary.
+- **FFmpeg** — the default for simple, one-off operations that don't compose anything:
+  transcode, trim, concatenate, remux, thumbnails.
 - **GStreamer** — pipeline framework for custom media apps, broad protocol/hardware support;
   more engineering effort.
-- **Smelter offline mode** — when the offline job is a *composition*: multiple sources,
-  layouts, overlays, timed scene changes, or the same scene logic as a live pipeline.
+- **Smelter offline mode** — when the offline job is a *composition*, even a simple one:
+  multiple sources, layouts, overlays, watermarks, timed scene changes, or the same scene
+  logic as a live pipeline.
 
 ## Delivery: CDNs and managed streaming
 
