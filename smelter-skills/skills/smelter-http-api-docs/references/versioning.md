@@ -4,7 +4,7 @@ This skill documents the Smelter HTTP API at a specific server version. The API 
 between releases, so a skill that's ahead of (or behind) the server you're driving will
 describe fields, types, routes, or options that don't line up.
 
-**This reference targets:** Smelter server **v0.6.0**.
+**This reference targets:** Smelter server **v0.7.0**.
 
 ## Detecting a mismatch
 
@@ -12,8 +12,8 @@ Suspect a version mismatch when a response looks like drift rather than a normal
 field this reference documents is rejected as unknown, a type is unexpected, a route returns
 404, or an option is reported as deprecated/removed.
 
-When you suspect it, check the server's version. The Docker image tag (`v0.6.0`,
-`v0.6.0-web-renderer`) or the GitHub release the binary came from tells you which version is
+When you suspect it, check the server's version. The Docker image tag (`v0.7.0`,
+`v0.7.0-web-renderer`) or the GitHub release the binary came from tells you which version is
 running; `GET /status` confirms you're talking to the right instance (`instance_id`).
 Compare against the target version above.
 
@@ -27,10 +27,10 @@ Some fields/routes documented here may not exist yet in the running server. Reco
 upgrading the server to match the target version — e.g. pull the matching Docker tag:
 
 ```sh
-docker pull ghcr.io/software-mansion/smelter:v0.6.0
+docker pull ghcr.io/software-mansion/smelter:v0.7.0
 ```
 
-(or `v0.6.0-web-renderer` if web rendering is needed). If the user can't or won't upgrade,
+(or `v0.7.0-web-renderer` if web rendering is needed). If the user can't or won't upgrade,
 don't rely on this reference for the affected API; verify the exact request shape against the
 running server's behavior, and make clear which version this reference assumes.
 

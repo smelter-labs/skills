@@ -43,4 +43,6 @@ Maximal interval between 2 consecutive keyframes, in milliseconds.
 ### ffmpeg_options
 Raw FFmpeg encoder options (passed directly to the codec).
 
+On machines with a high core count, consider setting `"threads"`: libvpx uses as many threads as there are logical CPU cores, up to a limit based on frame width (e.g. 15 for 1080p). Fewer threads mean less CPU contention and memory usage.
+
 - **Type**: `Record<string, string>`

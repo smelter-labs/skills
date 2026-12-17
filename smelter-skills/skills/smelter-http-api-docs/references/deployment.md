@@ -8,7 +8,7 @@ that configure it.
 The server runs standalone — there's no SDK in this skill, you talk to it over HTTP.
 
 - **Docker** (recommended): images live at `ghcr.io/software-mansion/smelter`. Tags:
-  - `v{VERSION}` (e.g. `v0.6.0`) — base version.
+  - `v{VERSION}` (e.g. `v0.7.0`) — base version.
   - `v{VERSION}-web-renderer` — base version with web rendering enabled (bundles the
     Chromium Embedded Framework). Needed for `WebView` / web-renderer resources.
 - **Binaries / from source**: GitHub releases, or build with the Dockerfiles in the
@@ -59,10 +59,13 @@ All are optional. Booleans accept `true`/`1` to enable, `false`/`0` to disable.
 - `SMELTER_REQUIRED_WGPU_FEATURES` — comma-separated list of WebGPU features to enable.
   Default `SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING`.
   `TEXTURE_BINDING_ARRAY` and `IMMEDIATES` are always required and can't be overridden.
+- `SMELTER_RENDER_MAX_LAYOUTS_COUNT` — max number of layouts rendered within a single group of
+  directly nested layout components (`view`, `tiles`, `rescaler`). Past the limit, some
+  elements are silently not rendered. Default `100`; any number > `0`.
 
 ### Processing timing
 - `SMELTER_STREAM_FALLBACK_TIMEOUT_MS` — switch to a fallback when an input stops sending
-  frames for this long (ms). Default `500`.
+  frames for this long (ms). Default `3000`.
 - `SMELTER_INPUT_BUFFER_DURATION_MS` — input buffer duration (ms); a new stream isn't
   processed until this buffer fills. Default `80` (~5 frames at 60fps). Raising it raises
   latency by the same amount.
@@ -105,6 +108,12 @@ All are optional. Booleans accept `true`/`1` to enable, `false`/`0` to disable.
   inputs can't be registered.
 - `SMELTER_RTMP_TLS_CERT_FILE` / `SMELTER_RTMP_TLS_KEY_FILE` — paths to a TLS cert and key.
   When both are set, the RTMP server accepts RTMPS connections.
+
+### MoQ
+- `SMELTER_MOQ_DISABLE_TLS_VERIFICATION` — skip TLS certificate verification for **all** MoQ
+  client inputs and outputs when connecting to a relay (e.g. a local relay with a
+  self-signed cert). Default `false`. ⚠️ Vulnerable to man-in-the-middle attacks — never use
+  in production.
 
 ### WebRTC (WHIP/WHEP transport)
 - `SMELTER_WEBRTC_STUN_SERVERS` — comma-separated STUN server URLs. Default

@@ -43,7 +43,7 @@ Content-Type: application/json
 ```
 
 This produces a blank `View`. Other output protocols are just a different `type` +
-options: `rtp_stream`, `whip_client`, `whep_server`, `hls`, `mp4` (see `outputs/*.md`).
+options: `rtp_stream`, `whip_client`, `whep_server`, `hls`, `mp4`, `moq_client` (see `outputs/*.md`).
 
 > ⚠️ **Caution:** For `mp4` output you must send `POST /api/output/:id/unregister` to flush
 > the file metadata — killing the process leaves a corrupt file.

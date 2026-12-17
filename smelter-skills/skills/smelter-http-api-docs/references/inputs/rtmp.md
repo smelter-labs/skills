@@ -48,6 +48,8 @@ type RtmpServerInput = {
   required?: bool;
   decoder_map?: DecoderMap;
   side_channel?: SideChannel;
+  ingest_mode?: "realtime" | "offline";
+  buffer?: InputBuffer;
 }
 ```
 
@@ -75,6 +77,23 @@ Assigns which decoder should be used for media encoded with a specific codec. Cu
 ### side_channel
 Enable side channel publishing for this input. The external consumer reads decoded frames / audio from a Unix socket created under `SMELTER_SIDE_CHANNEL_SOCKET_DIR`. See `side-channel.md`.
 - **Type**: `SideChannel`
+
+---
+
+### ingest_mode
+Whether the incoming stream is real-time.
+- **Type**: `"realtime" | "offline"`
+- **Default**: `"realtime"`
+- **Values**:
+  - `"realtime"` - The stream is treated as live; media processing synchronizes with the pace it is received.
+  - `"offline"` - The source is assumed to be a file or other static resource that may push media faster than real time; the server is responsible for throttling it.
+
+---
+
+### buffer
+Input buffer configuration (latency vs. jitter tolerance). Accepts a number (= `desired_ms`) or an object.
+- **Type**: `InputBuffer`
+- **Default**: `{ desired_ms: 2000, min_ms: 1000, max_ms: 5000 }`
 
 ## DecoderMap
 Maps codecs to the provided decoders.
@@ -118,3 +137,31 @@ Publish decoded PCM audio batches for this input on the side channel.
 Side channel delay in milliseconds. Frames are buffered for this duration ahead of when the queue consumes them, so the side-channel subscriber receives them early and has roughly this much time to process before the frame is due.
 - **Type**: `f64`
 - **Default**: `0`
+
+## InputBuffer
+The buffer a live input keeps between the live edge of the stream and playback. A larger buffer adds latency but tolerates more delivery jitter and network stalls.
+
+A plain number is shorthand for `{ desired_ms: <number> }`. Fields you omit are derived from the ones you set and the protocol defaults.
+
+```tsx
+type InputBuffer = f64 | {
+  desired_ms?: f64;
+  min_ms?: f64;
+  max_ms?: f64;
+};
+```
+
+### desired_ms
+Buffer the input aims to keep, in milliseconds. At the start it buffers at least this much media before producing the first chunk.
+- **Type**: `f64`
+- **Default**: `2000`
+
+### min_ms
+Lower bound of the stable range. If the buffer drops below it, media is slightly "stretched" so the buffer converges back to `desired_ms`.
+- **Type**: `f64`
+- **Default**: `1000`
+
+### max_ms
+Upper bound of the stable range. If the buffer grows above it, media is slightly "squashed" so the buffer converges back to `desired_ms`.
+- **Type**: `f64`
+- **Default**: `5000`

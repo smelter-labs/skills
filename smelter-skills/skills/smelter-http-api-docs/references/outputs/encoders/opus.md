@@ -24,7 +24,7 @@ Audio output encoder preset.
 - **Supported values**:
   - `quality` - Recommended for broadcast and high-fidelity applications requiring decoded audio to maintain maximum fidelity to the input signal.
   - `voip` - Recommended for VoIP and videoconferencing applications, prioritizing listening quality and speech intelligibility.
-  - `lowest_latency` - Recommended **only** when achieving the lowest possible latency is the highest priority.
+  - `lowest_latency` - Recommended **only** when achieving the lowest possible latency is the highest priority. Uses only the CELT codec, so `forward_error_correction` has no effect.
 
 ---
 
@@ -38,10 +38,13 @@ Sample rate.
 ---
 
 ### forward_error_correction
-When enabled, include in-band forward error correction data to protect against packet loss (see RFC 6716 sections 2.1.7 and 4.2.5).
+When enabled, include in-band forward error correction data to protect against packet loss (see RFC 6716 sections 2.1.7 and 4.2.5). Has no effect with `preset: "lowest_latency"`.
 
 - **Type**: `bool`
-- **Default value**: `false`
+- **Default value**: depends on the output:
+  - WHIP, WHEP: `true`
+  - RTP, MoQ: `false`
+- **Option availability**: WHIP, WHEP, RTP, MoQ outputs (not RTMP)
 
 ---
 
@@ -51,3 +54,4 @@ Expected packet loss expressed as a percentage. Controls how much redundant data
 - **Type**: `u32`
 - **Default value**: `0`
 - **Supported values**: `0-100`
+- **Option availability**: WHEP, RTP, MoQ outputs (not WHIP or RTMP)

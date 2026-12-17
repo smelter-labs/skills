@@ -52,4 +52,6 @@ Encoder pixel format.
 ### ffmpeg_options
 Raw FFmpeg encoder options (passed directly to the codec).
 
+On machines with a high core count, consider setting `"threads"`: libvpx uses as many threads as there are logical CPU cores, up to 64. Fewer threads mean less CPU contention and memory usage.
+
 - **Type**: `Record<string, string>`
