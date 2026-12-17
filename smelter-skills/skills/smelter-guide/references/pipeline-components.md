@@ -15,15 +15,19 @@ check its current state on the web before recommending it.
 | HLS / LL-HLS | ~6–30 s / ~2–5 s | Large-audience delivery through CDNs, VOD | In: `hls`. Out: `hls`. |
 | MP4 | n/a | Files: recordings, offline processing, VOD | In/out: `mp4`. |
 | RTSP | ~1 s | IP cameras | Not supported — bridge via a gateway. |
-| MoQ (Media over QUIC) | sub-second at scale | Emerging alternative for low-latency delivery at scale | Not supported directly (Fishjam supports MoQ). |
+| MoQ (Media over QUIC) | sub-second at scale | Emerging alternative for low-latency delivery at scale | In/out: `moq_client`, through a relay that supports moq-lite. |
+
+These are typical values for the protocol itself. Smelter's RTMP, HLS, and MoQ inputs add a
+buffer on top (about 2 s, 10 s, and 2 s by default, configurable).
 
 **Gateways** for unsupported protocols: FFmpeg, GStreamer, or MediaMTX can convert
 SRT/RTSP/MPEG-TS into RTMP, RTP, or WHIP for Smelter, and back.
 
 **Scaling viewers:** Smelter's `whep_server` output can serve WebRTC viewers directly, and
 all of them share one encode. When one machine can't serve them all, send the output to an
-SFU. With the `hls` output, put a CDN in front. To reach viewers on a platform
-(YouTube/Twitch), send it there via RTMP.
+SFU, or publish it to a MoQ relay if the product can depend on a protocol that is still a
+draft (see "Outputs" in `smelter-fit.md`). With the `hls` output, put a CDN in front. To
+reach viewers on a platform (YouTube/Twitch), send it there via RTMP.
 
 ## SFUs (video-call infrastructure)
 

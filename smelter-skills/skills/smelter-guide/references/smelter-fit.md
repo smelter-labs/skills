@@ -1,8 +1,8 @@
 # Smelter — fit, interfaces, and capabilities
 
 Design-level summary of Smelter. For full API details use the `smelter-ts-docs` /
-`smelter-http-api-docs` skills. Capabilities below reflect Smelter server **v0.6.0** /
-TypeScript SDK **v0.4.0**.
+`smelter-http-api-docs` skills. Capabilities below reflect Smelter server **v0.7.0** /
+TypeScript SDK **v0.5.0**.
 
 ## What Smelter is
 
@@ -20,15 +20,16 @@ offline (files in → files out, as fast as the hardware allows).
 - **Little code for common layouts.** Built-in components (`View`, `Tiles`, `Rescaler`,
   `Text`, `Image`, `InputStream`) cover grids, picture-in-picture, lower thirds, and
   overlays, with animated transitions. Scenes are React components or JSON.
-- **Mixed sources kept in sync.** WebRTC, RTMP, RTP, HLS, and MP4 inputs can be combined in
-  one scene; Smelter handles buffering, timestamps, scaling, and audio resampling.
+- **Mixed sources kept in sync.** WebRTC, RTMP, RTP, HLS, MoQ, and MP4 inputs can be combined
+  in one scene; Smelter handles buffering, timestamps, scaling, and audio resampling.
 - **One set of inputs, many outputs.** Each input is decoded once and can be used in any
   number of outputs, each with its own layout, resolution, codec, and protocol (e.g. a 16:9
   stream to YouTube, a vertical version, and an MP4 recording).
 - **GPU-only pipeline with H.264.** With `vulkan_h264` decoding and encoding, frames stay in
   GPU memory, which makes it much cheaper per stream than CPU pipelines. Published
   benchmark, AWS `g4dn.xlarge` (Nvidia T4), 1080p30, 4 inputs per output: 24 inputs →
-  6 outputs on the GPU vs 4 inputs → 1 output with software H.264 (`ultrafast`).
+  6 outputs on the GPU vs 4 inputs → 1 output with software H.264 (`ultrafast`). For the
+  same layout, the plain FFmpeg setups in that benchmark cost 1.2–3.9x as much per output.
 - **Custom effects.** WGSL shaders (chroma key, color grading, custom transitions,
   generative graphics) are used like any other component.
 - **Existing web graphics can be reused.** `WebView` renders a web page (embedded Chromium)
@@ -58,10 +59,17 @@ can rule Smelter out for that part of the pipeline.
     to all destinations without re-encoding.
   - Not supported natively today, but the Smelter team is open to the idea.
 - **Codecs: H.264, VP8, VP9, AAC, Opus only.** No HEVC or AV1. Hardware acceleration is
-  H.264 only and not available on macOS yet (coming soon).
+  H.264 only, and the GPU-only pipeline (`vulkan_h264`) isn't available on macOS yet (coming
+  soon).
   - *Workaround:* transcode before or after Smelter (e.g. with FFmpeg), at the cost of an
     extra encode.
 - **8-bit SDR only.** No HDR or 10-bit video.
+- **RTMP, HLS, and MoQ inputs are buffered for seconds by default** (about 2 s, 10 s, and
+  2 s), which adds to the end-to-end latency. It also means that data from a separate feed
+  (e.g. live scores) can show up before the matching moment in the video.
+  - *Workaround:* lower the input's `buffer`, at the cost of tolerating less network jitter,
+    or use WebRTC for interactive latency. For data-driven overlays, keep the buffer in a
+    narrow range and delay the scene updates to match.
 - **One output framerate per instance** (default 30 fps), shared by all outputs.
   - *Workaround:* configure the framerate the design needs; if outputs need different
     framerates, run separate instances.
@@ -109,7 +117,9 @@ of the video, so it won't show up in a recording or on YouTube/Twitch.
   (e.g. boxes and labels, blurring a face, zooming in on the speaker, captions).
 - Batch rendering of templated videos from several sources.
 - Simple compositions too, e.g. a static watermark or two videos side by side. FFmpeg can do
-  these, but it's slower when composing on the CPU and hard to set up on the GPU.
+  these, but it costs more per stream when composing on the CPU. Composing on an Nvidia GPU
+  (CUDA filters) can match or beat Smelter's performance, but only for what those filters
+  support: basic scaling and overlays, no text, rounded corners, transitions, or shaders.
 - Several differently composed versions of the same live sources.
 - Live transcoding: changing the codec, resolution, or bitrate, or producing several
   variants of one stream.
@@ -173,6 +183,7 @@ the recording).
 | `hls` | Pulls an HLS playlist. |
 | `whip_server` | Accepts WebRTC via WHIP (browsers, OBS, WebRTC SFUs). H.264, VP8, VP9; Opus. |
 | `whep_client` | Pulls WebRTC from a WHEP server. H.264, VP8, VP9; Opus. |
+| `moq_client` | Subscribes to a broadcast on a MoQ relay. H.264, VP8, VP9; Opus or AAC. |
 | `decklink` | Blackmagic DeckLink capture card (experimental, HTTP API). |
 | `v4l2` | Linux video device (experimental). |
 
@@ -192,12 +203,20 @@ No SRT, RTSP, or MPEG-TS-over-UDP input — bridge those with a gateway (see
 | `rtp_stream` | H.264, VP8, VP9 | Opus | Low-latency transport to another system. |
 | `whip_client` | H.264, VP8, VP9 | Opus | Push to a WebRTC SFU / WHIP ingest. |
 | `whep_server` | H.264, VP8, VP9 | Opus | Serve WebRTC directly to viewers. All viewers share one encode; add an SFU when one machine can't serve them all. |
+| `moq_client` | H.264, VP8, VP9 | AAC, Opus | Publish to a MoQ relay, which fans it out to viewers. |
+
+**MoQ is new and based on draft protocols.** Smelter only connects out to a relay (it isn't
+one itself) and targets **moq-lite**, the variant used by the open-source
+[moq.dev](https://moq.dev) relay. Check that the chosen relay and player support it, expect
+breaking changes, and have a WebRTC or HLS fallback if the product can't take that risk.
 
 Browser (WASM) outputs: `canvas`, `stream` (`MediaStream`), `whip_client`.
 
-**Encoders:** `ffmpeg_h264` (software), `vulkan_h264` (hardware, needs a Vulkan Video
-capable GPU and the `gpu-video` build), `ffmpeg_vp8`, `ffmpeg_vp9` (software), `aac`,
-`opus`. **Decoders:** H.264 in hardware (`vulkan_h264`) or software; VP8/VP9 in software.
+**Encoders:** `ffmpeg_h264` (software by default; `encoder_name` selects another FFmpeg
+encoder, e.g. `h264_videotoolbox` for hardware encoding on macOS), `vulkan_h264` (hardware,
+needs a Vulkan Video capable GPU and the `gpu-video` build), `ffmpeg_vp8`, `ffmpeg_vp9`
+(software), `aac`, `opus`. **Decoders:** H.264 in hardware (`vulkan_h264`) or software;
+VP8/VP9 in software.
 
 ## Deployment facts that affect design
 
@@ -212,14 +231,15 @@ capable GPU and the `gpu-video` build), `ffmpeg_vp8`, `ffmpeg_vp9` (software), `
   infrastructure.
 - **The application owns the state and handles reconnects.** Some inputs and outputs recover
   from a dropped connection on their own (e.g. `rtmp_server` and `whip_server` accept the
-  sender again); for others, the application registers them again. The same goes for a
-  restarted instance: it starts empty, so keep the desired inputs, outputs, and scene in
-  the application.
-- Runs on Linux (Docker image or binary) and macOS (binary). Without a GPU it runs on CPU
-  (rendering emulated, software codecs) — fine for development and light loads; use a GPU
-  for production and performance-sensitive work.
-- Hardware H.264 needs a GPU with Vulkan Video support, so it isn't available on macOS
-  yet (coming soon) — use Linux for production.
+  sender again, and the `moq_client` input reconnects to the relay); for others (e.g.
+  `whep_client` and the `moq_client` output), the application registers them again. The same
+  goes for a restarted instance: it starts empty, so keep the desired inputs, outputs, and
+  scene in the application.
+- Runs on Linux (Docker image or binary) and macOS (binary, Apple Silicon only). Without a
+  GPU it runs on CPU (rendering emulated, software codecs) — fine for development and light
+  loads; use a GPU for production and performance-sensitive work.
+- `vulkan_h264` needs a GPU with Vulkan Video support, so it isn't available on macOS yet
+  (coming soon) — use Linux for production.
 - **Prefer Smelter components over `WebView`**, also when the design comes as HTML/CSS:
   recreate it as a scene. `WebView` is for reusing a web page the user already has and
   doesn't want to rebuild. It is much heavier and needs the build with web rendering
