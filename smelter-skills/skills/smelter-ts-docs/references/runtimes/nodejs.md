@@ -16,7 +16,7 @@ Two modes:
 
 ## Compatibility
 
-Targets SDK **v0.4.0**, which pairs with Smelter server **v0.6.0** and React **18.3.1**
+Targets SDK **v0.5.0**, which pairs with Smelter server **v0.7.0** and React **18.3.1**
 (any React compatible with `react-reconciler@0.29.2`). The underlying server has its own
 deployment requirements (Docker / binaries).
 
@@ -108,7 +108,8 @@ type RegisterOutput =
   | ({ type: 'hls' } & RegisterHlsOutput)
   | ({ type: 'whip_client' } & RegisterWhipClientOutput)
   | ({ type: 'whep_server' } & RegisterWhepServerOutput)
-  | ({ type: 'rtmp_client' } & RegisterRtmpClientOutput);
+  | ({ type: 'rtmp_client' } & RegisterRtmpClientOutput)
+  | ({ type: 'moq_client' } & RegisterMoqClientOutput);
 ```
 
 - `../outputs/rtp.md`
@@ -117,6 +118,7 @@ type RegisterOutput =
 - `../outputs/whip.md` (WHIP client)
 - `../outputs/whep.md` (WHEP server)
 - `../outputs/rtmp.md` (RTMP client)
+- `../outputs/moq-client.md` (MoQ client)
 
 ### Supported inputs
 
@@ -129,7 +131,9 @@ type RegisterInput =
   | ({ type: 'hls' } & RegisterHlsInput)
   | ({ type: 'whip_server' } & RegisterWhipServerInput)
   | ({ type: 'whep_client' } & RegisterWhepClientInput)
-  | ({ type: 'rtmp_server' } & RegisterRtmpServerInput);
+  | ({ type: 'rtmp_server' } & RegisterRtmpServerInput)
+  | ({ type: 'moq_client' } & RegisterMoqClientInput)
+  | ({ type: 'v4l2' } & RegisterV4l2Input);
 ```
 
 - `../inputs/rtp.md`
@@ -138,6 +142,8 @@ type RegisterInput =
 - `../inputs/whip.md` (WHIP server)
 - `../inputs/whep.md` (WHEP client)
 - `../inputs/rtmp.md` (RTMP server)
+- `../inputs/moq-client.md` (MoQ client)
+- `../inputs/v4l2.md` (Video for Linux 2, Linux only)
 
 ### Input handles
 
@@ -214,7 +220,7 @@ registerShader(shaderId: string, shader: Renderers.RegisterShader): Promise<void
 registerFont(source: string | ArrayBuffer): Promise<void>
 ```
 
-`RegisterOutput` / `RegisterInput` are the same unions as the live `Smelter` (MP4 and HLS are the practical choices). WHIP, WHEP, RTMP, and RTP are technically accepted, but offline mode renders frames as fast as possible, so real-time protocols rarely make sense. There is no `unregisterInput`/`unregisterOutput`/`registerWebRenderer`/`terminate` in offline mode.
+`RegisterOutput` / `RegisterInput` are the same unions as the live `Smelter` (MP4 and HLS are the practical choices). WHIP, WHEP, RTMP, RTP, and MoQ are technically accepted, but offline mode renders frames as fast as possible, so real-time protocols rarely make sense. There is no `unregisterInput`/`unregisterOutput`/`registerWebRenderer`/`terminate` in offline mode.
 
 ---
 
@@ -252,19 +258,17 @@ await smelter.init();
 type LocallySpawnedInstanceOptions = {
   port: number;
   workingdir?: string;
-  mainExecutablePath?: string;
-  dependencyCheckPath?: string;
+  executablePath?: string;
   enableWebRenderer?: boolean;
 };
 ```
 
 - `port: number` — port where the Smelter API endpoint is exposed.
 - `workingdir?: string` — working directory the instance uses: for temporary downloads (`SMELTER_DOWNLOAD_DIR`), to resolve relative paths for path options, and as the process CWD.
-- `mainExecutablePath?: string` — path to a compositor executable; if set, used instead of downloading official binaries.
-- `dependencyCheckPath?: string` — path to a helper binary that verifies system dependencies before the main process starts; only relevant with `mainExecutablePath` (the check is skipped when unset).
+- `executablePath?: string` — path to a compositor executable; if set, used instead of downloading official binaries. Defaults to the `SMELTER_PATH` env var.
 - `enableWebRenderer?: boolean` (default `false`) — enables Web Renderer support. Selects which binaries are downloaded (with/without web rendering) and sets the `SMELTER_WEB_RENDERER_ENABLE` env var.
 
-> ⚠️ The `SMELTER_PATH` env var is only honored by the default manager (`new Smelter()` with no arguments). If you construct `LocallySpawnedInstanceManager` yourself (e.g. to set `port`), forward it explicitly: `mainExecutablePath: process.env.SMELTER_PATH`.
+> `SMELTER_PATH` is honored both by the default manager (`new Smelter()`) and by a `LocallySpawnedInstanceManager` you construct yourself (e.g. to set `port`), as long as you don't pass `executablePath`.
 
 ### `ExistingInstanceManager`
 

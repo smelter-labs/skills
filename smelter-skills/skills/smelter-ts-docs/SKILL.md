@@ -5,13 +5,13 @@ description: >
   (`@swmansion/smelter` and its runtime packages `@swmansion/smelter-node`,
   `@swmansion/smelter-web-client`, `@swmansion/smelter-web-wasm`). Use this whenever
   composing, mixing, layouting, streaming, or recording video/audio with Smelter's
-  React-like component API — registering inputs (MP4, RTMP, RTP, HLS, WHIP, WHEP,
-  camera, screen capture), outputs (MP4, RTMP, HLS, WHIP, WHEP, canvas), components
+  React-like component API — registering inputs (MP4, RTMP, RTP, HLS, WHIP, WHEP, MoQ,
+  camera, screen capture), outputs (MP4, RTMP, HLS, WHIP, WHEP, MoQ, canvas), components
   (View, Tiles, Rescaler, Text, Image, Mp4, InputStream, Shader, WebView, Show,
   SlideShow), hooks, encoders, shaders, or side-channel processing. Reach for this
   skill instead of guessing Smelter's API or its prop names, defaults, and
   runtime availability — it is the complete reference, so you don't need to browse
-  smelter.dev. Targets SDK v0.4.0.
+  smelter.dev. Targets SDK v0.5.0.
 ---
 
 # Smelter TypeScript SDK
@@ -24,7 +24,7 @@ elements (`<div>`, `<img>`) do **not** work; you use Smelter components (`View`,
 
 ## Version & compatibility
 
-This reference targets SDK **v0.4.0** (Smelter server **v0.6.0**, React **18.3.1**
+This reference targets SDK **v0.5.0** (Smelter server **v0.7.0**, React **18.3.1**
 recommended).
 
 If you hit errors that look like version drift — a documented field missing or renamed,
@@ -136,7 +136,7 @@ Import from `@swmansion/smelter` (standard React hooks work too).
 
 | Hook | What it does |
 |---|---|
-| `useInputStreams()` | State of all registered inputs (e.g. ready / playing / finished) — render conditionally on stream status. |
+| `useInputStreams()` | State of all registered inputs (ready / playing / paused / finished) — render conditionally on stream status. |
 | `useAudioInput(id, { volume })` | Control an input's audio (volume `0`–`2`) without rendering it visually. |
 | `useAfterTimestamp(ms)` | Returns `true` once a timestamp passes — for time-based changes in offline processing. |
 | `useBlockingTask(fn)` | Run an async task, blocking offline rendering until it resolves (e.g. fetch data before rendering). |
@@ -155,6 +155,7 @@ Register with `smelter.registerInput(id, options)`, then display via `<InputStre
 | `hls` | Node | Consume an HLS playlist. |
 | `whip_server` | Node · Web Client | Accept a WebRTC stream via WHIP. |
 | `whep_client` | Node · Web Client | Pull from a WHEP server. |
+| `moq_client` | Node · Web Client | Subscribe to a broadcast on a MoQ (Media over QUIC) relay. File: `moq-client.md`. |
 | `v4l2` | Node · Web Client | Linux video device (experimental). |
 | `camera` | WASM | Browser camera (`getUserMedia`). |
 | `screen_capture` | WASM | Browser screen capture. |
@@ -175,6 +176,7 @@ Register with `smelter.registerOutput(id, <Scene/>, options)`.
 | `hls` | Node · Web Client | Serve via HLS (you host the segments). |
 | `whip_client` | Node · Web Client | Push via WebRTC WHIP. |
 | `whep_server` | Node · Web Client | Serve via WebRTC WHEP to viewers. |
+| `moq_client` | Node · Web Client | Publish a broadcast to a MoQ (Media over QUIC) relay. File: `moq-client.md`. |
 | `canvas` | WASM | Render to an `HTMLCanvasElement`. |
 | `stream` | WASM | Return a `MediaStream`. |
 | `whip_client` (wasm) | WASM | Push via WHIP from the browser. |
@@ -189,12 +191,12 @@ Set an output's `video.encoder` / `audio.encoder` (or `encoderPreferences` for W
 
 | `type` | Kind | Notes |
 |---|---|---|
-| `ffmpeg_h264` | video | Software H.264 (FFmpeg). Default for most outputs. |
+| `ffmpeg_h264` | video | Software H.264 (FFmpeg). Default for most outputs. Presets/tuning go in `ffmpegOptions` (no `preset` field). |
 | `vulkan_h264` | video | Hardware H.264. Requires the `gpu-video` build. |
 | `ffmpeg_vp8` | video | Software VP8 (FFmpeg). |
 | `ffmpeg_vp9` | video | Software VP9 (FFmpeg). |
-| `aac` | audio | AAC. Used by `mp4`, `hls`, `rtmp`. |
-| `opus` | audio | Opus. Used by `rtp`, `whip`, `whep`, `rtmp`. |
+| `aac` | audio | AAC. Used by `mp4`, `hls`, `rtmp`, `moq_client`. |
+| `opus` | audio | Opus. Used by `rtp`, `whip`, `whep`, `rtmp`, `moq_client`. |
 
 Which encoders a given output accepts is listed in that output's file (some are gated, e.g.
 VP8/VP9/Opus over RTMP need E-RTMP).

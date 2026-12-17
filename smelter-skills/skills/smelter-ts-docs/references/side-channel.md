@@ -108,7 +108,7 @@ await smelter.registerOutput("output", <Composition />, {
   bearerToken: "example",
   video: {
     resolution: { width: 1920, height: 1080 },
-    encoder: { type: "ffmpeg_h264", preset: "ultrafast" },
+    encoder: { type: "ffmpeg_h264", ffmpegOptions: { preset: "ultrafast" } },
   },
   audio: { encoder: { type: "opus" } },
 });

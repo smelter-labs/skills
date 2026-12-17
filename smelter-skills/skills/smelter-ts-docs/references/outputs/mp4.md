@@ -34,26 +34,19 @@ type RegisterMp4Output = {
   video?: VideoOptions;
   audio?: AudioOptions;
   ffmpegOptions?: Record<string, string>;
+  startAtMs?: number;
 };
 
 type VideoOptions = {
   resolution: { width: number; height: number };
-  sendEosWhen?: OutputEndCondition;
   encoder: VideoEncoderOptions; // { type: "ffmpeg_h264" } | { type: "vulkan_h264" }
 };
 
 type AudioOptions = {
   channels?: "mono" | "stereo";
   mixingStrategy?: "sum_clip" | "sum_scale";
-  sendEosWhen?: OutputEndCondition;
   encoder: AudioEncoderOptions; // { type: "aac" }
 };
-
-type OutputEndCondition =
-  | { anyOf: string[] }
-  | { allOf: string[] }
-  | { anyInput: boolean }
-  | { allInputs: boolean };
 ```
 
 ## Properties
@@ -80,27 +73,22 @@ Audio track configuration. See [AudioOptions](#audiooptions).
 Raw FFmpeg muxer options. For codec-specific options use `ffmpegOptions` inside the video encoder config instead.
 - **Type:** `Record<string, string>`
 
+---
+
+### startAtMs
+When this output starts receiving frames/samples, in ms; `0` is the moment of the `start()` call. The output itself (the file) is still created at registration — only the start of data is delayed.
+- **Type:** `number`
+
 ## VideoOptions
 
 - **resolution** — `{ width: number; height: number }`. Output resolution in pixels.
-- **sendEosWhen** — `OutputEndCondition`. When to terminate the output based on input stream states. If the output has both audio and video, EOS must be sent for each.
 - **encoder** — `VideoEncoderOptions`. Required. See [Video encoder options](#video-encoder-options).
 
 ## AudioOptions
 
 - **channels** — `"mono" | "stereo"`. Default `"stereo"`. `mono` = single channel, `stereo` = two channels.
 - **mixingStrategy** — `"sum_clip" | "sum_scale"`. Default `"sum_clip"`. `sum_clip`: sum input samples, clip if outside i16 PCM range. `sum_scale`: sum input samples, scale down to fit i16 PCM range if exceeded.
-- **sendEosWhen** — `OutputEndCondition`.
 - **encoder** — `AudioEncoderOptions`. Required. See [Audio encoder options](#audio-encoder-options).
-
-## OutputEndCondition
-
-Defines when the output stream ends based on input stream states. Set exactly one field. By default an input is considered ended when its TCP connection drops/closes, an RTCP BYE is received, an MP4 track ends, or the input was already/never registered.
-
-- **anyOf** — `string[]`. Terminate when any input in the list finishes.
-- **allOf** — `string[]`. Terminate when all inputs in the list finish.
-- **anyInput** — `boolean`. Terminate when any input ends (including inputs added after registration); does not terminate if no inputs were ever connected.
-- **allInputs** — `boolean`. Terminate when all inputs finish; terminates if no inputs were ever connected.
 
 ## Video encoder options
 
